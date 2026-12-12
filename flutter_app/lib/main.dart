@@ -68,7 +68,7 @@ class LernApp extends StatelessWidget {
               elevation: 0,
               centerTitle: false,
             ),
-            cardTheme: CardTheme(
+            cardTheme: CardThemeData(
               color: Colors.white,
               elevation: 2,
               shape: RoundedRectangleBorder(

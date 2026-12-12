@@ -1,0 +1,8 @@
+{
+  "name": "BenConnect",
+  "short_name": "BenConnect",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f4f8",
+  "theme_color": "#ff3b30"
+}
