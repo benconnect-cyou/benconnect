@@ -181,6 +181,19 @@ ALLOWED_ORIGINS = frozenset(
 )
 
 
+@app.before_request
+def protect_cookie_authenticated_api_writes():
+    if not request.path.startswith('/api/') or request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
+        return None
+    if not session.get('user_id') or not session.get('flutter_web'):
+        return None
+    origin = urlparse(request.headers.get('Origin', ''))
+    scheme = request.headers.get('X-Forwarded-Proto', request.scheme).split(',')[0].strip()
+    if origin.scheme != scheme or origin.netloc != request.host:
+        return jsonify(error='invalid_origin'), 403
+    return None
+
+
 @app.after_request
 def add_flutter_cors_headers(response):
     origin = request.headers.get("Origin", "")
@@ -1133,6 +1146,21 @@ def setup_create():
     return redirect("/dashboard.html?flash=setup_done")
 
 
+def _api_auth_result(db, user_id):
+    user = _public_user_payload(db, user_id)
+    if request.headers.get('X-BenConnect-Client') == 'web':
+        session.clear()
+        session['user_id'] = str(user_id)
+        session['username'] = user['username']
+        session['role'] = user['role']
+        session['school'] = user.get('school') or ''
+        session['flutter_web'] = True
+        return jsonify(ok=True, user=user)
+    token = secrets.token_urlsafe(32)
+    db.api_tokens.insert_one({'_id': token, 'user_id': user_id})
+    return jsonify(ok=True, token=token, user=user)
+
+
 @app.route("/api/setup", methods=["POST"])
 def api_setup_create():
     db = get_db()
@@ -1179,9 +1207,7 @@ def api_setup_create():
         except DuplicateKeyError:
             return jsonify(error="taken"), 409
 
-    token = secrets.token_urlsafe(32)
-    db.api_tokens.insert_one({"_id": token, "user_id": user_id})
-    return jsonify(ok=True, token=token, user=_public_user_payload(db, user_id))
+    return _api_auth_result(db, user_id)
 
 
 @app.route("/admin.html")
@@ -2141,10 +2167,7 @@ def api_invite_redeem():
         db.users.delete_one({"_id": new_id})
         return jsonify(error="bad_invite"), 400
 
-    token = secrets.token_urlsafe(32)
-    db.api_tokens.insert_one({"_id": token, "user_id": new_id})
-
-    return jsonify(ok=True, token=token, user=_public_user_payload(db, new_id))
+    return _api_auth_result(db, new_id)
 
 
 @app.route("/api/admin/invite-codes", methods=["GET"])
@@ -3360,10 +3383,7 @@ def api_login():
         msg = banned_message_for_user(db, row["_id"])
         return jsonify(error="banned", message=msg), 403
 
-    token = secrets.token_urlsafe(32)
-    db.api_tokens.insert_one({"_id": token, "user_id": row["_id"]})
-    user = _public_user_payload(db, row["_id"])
-    return jsonify(ok=True, token=token, user=user)
+    return _api_auth_result(db, row["_id"])
 
 
 @app.route("/logout", methods=["POST"])

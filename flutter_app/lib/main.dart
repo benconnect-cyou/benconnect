@@ -35,6 +35,7 @@ void _validateApiBaseUrl(String value) {
 }
 
 final apiBaseUrl = _defaultApiBaseUrl();
+bool get _useWebSession => kIsWeb && Uri.parse(apiBaseUrl).origin == Uri.base.origin;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -134,7 +135,8 @@ class ApiClient {
   Map<String, String> get headers {
     return {
       'Accept': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
+      if (_useWebSession) 'X-BenConnect-Client': 'web',
+      if (!_useWebSession && token != null) 'Authorization': 'Bearer $token',
     };
   }
 
@@ -911,6 +913,18 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _restoreSession() async {
+    if (_useWebSession) {
+      try {
+        final me = await api.getJson('/api/me');
+        setState(() {
+          user = UserProfile.fromJson(me);
+          loading = false;
+        });
+      } catch (_) {
+        setState(() => loading = false);
+      }
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('api_token');
     if (token == null) {
@@ -970,9 +984,11 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _storeAuth(Map<String, dynamic> data) async {
-    api.token = data['token']?.toString();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('api_token', api.token!);
+    if (!_useWebSession) {
+      api.token = data['token']?.toString();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('api_token', api.token!);
+    }
     setState(() {
       user = UserProfile.fromJson(data['user'] as Map<String, dynamic>);
       error = null;
@@ -985,8 +1001,10 @@ class _AppShellState extends State<AppShell> {
     } catch (_) {
       // Local logout still matters if the server is unreachable.
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('api_token');
+    if (!_useWebSession) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('api_token');
+    }
     setState(() {
       api.token = null;
       user = null;
