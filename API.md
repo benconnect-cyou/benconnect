@@ -1,0 +1,21 @@
+# API
+
+Die [OpenAPI-Datei](docs/openapi.yaml) beschreibt die derzeit implementierten Endpunkte. Sie verwenden die BenConnect-Sitzung. POST-Anfragen müssen die konfigurierte Origin übermitteln. Lokal kann der Cookie ohne HTTPS-Präfix ausgestellt werden.
+
+Fehler enthalten `{"error":{"code":"…"}}`. Die Wiederholung einer Reservierungsanfrage verwendet denselben `requestKey` und dieselben Eingabedaten. Fehlgeschlagene externe Buchungen, OAuth-Clients, API-Schlüssel und Webhook-Verträge gehören zur späteren Partner-API.
+
+## Website-Entwürfe für Tutorinnen und Tutoren
+
+| Methode und Pfad | Eingabe | Ergebnis |
+| --- | --- | --- |
+| `POST /api/v1/website-ai/tutors` | Kein Request-Body | Jedes verifizierte Konto kann sich selbst als Tutor registrieren. Neue Tutor-Konten starten mit 0 Punkten. Eine Wiederholung liefert das aktuelle Guthaben als `{"points":…}`. |
+| `GET /api/v1/website-ai/balance` | BenConnect-Sitzung des Tutor-Kontos | Eigenes Guthaben und Preis pro Entwurf, zum Beispiel `{"points":0,"generationCost":1}`. |
+| `POST /api/v1/website-ai/generations` | `{"requestKey":"550e8400-e29b-41d4-a716-446655440000","prompt":"Erstelle eine Lernseite über Brüche."}` | `201` mit `{"html":"…"}`. BenConnect berechnet einen Punkt pro erfolgreichem Entwurf. |
+
+Bei einer Wiederholung mit gleichem Schlüssel und Prompt liefert BenConnect den fertigen Entwurf mit `200`. Solange der Aufruf läuft, antwortet der Server mit `409 generation_in_progress`. Bei einem Modellfehler gibt BenConnect den Punkt zurück und antwortet mit `502 generation_failed`. Für einen neuen Versuch nach einem Modellfehler verwendet der Client eine neue UUID. Nach einem Prozessabbruch gibt die nächste Generierungsanfrage desselben Kontos abgelaufene Reservierungen frei. Bei leerem Guthaben antwortet der Server mit `409 insufficient_points`.
+
+### Modelldienst verbinden
+
+Setze `WEBSITE_AI_URL` auf die HTTPS-Adresse des Modelldienstes und `WEBSITE_AI_API_KEY` auf dessen serverseitigen Schlüssel. Der Dienst muss `POST` mit `Authorization: Bearer …` und dem JSON-Feld `prompt` akzeptieren. Er liefert innerhalb von 25 Sekunden JSON mit einem nicht leeren String im Feld `html`. Prompts sind auf 4.000 Zeichen und HTML-Entwürfe auf 200.000 Zeichen begrenzt. Ohne gültige Modellkonfiguration liefert ein neuer Auftrag `503 model_unavailable`.
+
+Der Modelldienst erhält den eingegebenen Prompt. Verwende dafür Inhalte ohne Personen- oder Betriebsdaten. BenConnect speichert fertige Entwürfe für Wiederholungsanfragen des jeweiligen Kontos. Behandle das generierte HTML im Client als unvertrauenswürdige Eingabe und zeige Vorschauen ausschließlich isoliert an.

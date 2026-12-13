@@ -1,0 +1,39 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HOST: 127.0.0.1
+      PORT: 31900
+      APP_ORIGIN: ${APP_ORIGIN:?required}
+      DATABASE_URL: ${DATABASE_URL:?required}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?required}
+      ENABLE_REGISTRATION: ${ENABLE_REGISTRATION:-false}
+      ENABLE_EMAIL_OTP: ${ENABLE_EMAIL_OTP:-false}
+      SMTP_HOST: ${SMTP_HOST:?required}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?required}
+      MAIL_FROM: ${MAIL_FROM:?required}
+      WEBSITE_AI_URL: ${WEBSITE_AI_URL:-}
+      WEBSITE_AI_API_KEY: ${WEBSITE_AI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:31900/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker:
+    build: .
+    command: ["./worker"]
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?required}
+      DATABASE_URL: ${DATABASE_URL:?required}
+      SMTP_HOST: ${SMTP_HOST:?required}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?required}
+      MAIL_FROM: ${MAIL_FROM:?required}

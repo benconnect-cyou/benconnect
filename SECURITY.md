@@ -1,21 +1,7 @@
-# Security Policy
+# Sicherheit
 
-## Supported Versions
+Konten verwenden Better Auth mit Argon2id und verifizierter E-Mail. Autorisierung erfolgt serverseitig mit der aktuellen Sitzung und auf Datensatzebene. Registrierungen sind standardmäßig geschlossen. Vor einer öffentlichen Freigabe sind das altersabhängige Einwilligungsverfahren, die Moderationsprozesse und die in PRIVACY.md genannten Prüfungen erforderlich.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Räume und Buchungen haben keine Preisfelder. Datenbank-Constraints, transaktionale Buchung und Eigentümerfilter schützen die Reservierungsabläufe. Der Zugang zum Anbieterportal wird über die Zugehörigkeit zum verifizierten Anbieter bestimmt. Buchungsnummern allein berechtigen zu keinem Zugriff.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Sicherheitsmeldungen dürfen bis zur Einrichtung eines verifizierten Meldekanals keine Schülerdaten oder Geheimnisse enthalten. Vor Freigabe sind ein Meldekanal, Rotation, Incident-Prozesse sowie unabhängige ASVS-Prüfungen erforderlich.

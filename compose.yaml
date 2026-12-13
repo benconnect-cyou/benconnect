@@ -1,0 +1,104 @@
+name: benconnect
+x-runtime: &runtime
+  build: .
+  image: benconnect:0.1.0
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://benconnect:${POSTGRES_PASSWORD:?required}@postgres:5432/benconnect
+    REDIS_URL: redis://redis:6379
+    TZ: UTC
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [application, data]
+  restart: unless-stopped
+services:
+  migrate:
+    <<: *runtime
+    command: [pnpm, db:migrate]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  web:
+    <<: *runtime
+    command: [pnpm, --filter, "@benconnect/web", start, --hostname, 0.0.0.0]
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 768m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  worker:
+    <<: *runtime
+    command: [pnpm, --filter, "@benconnect/worker", start]
+    stop_grace_period: 1m
+    mem_limit: 512m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  postgres:
+    image: postgres:17.9-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: benconnect
+      POSTGRES_USER: benconnect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      TZ: UTC
+    networks: [data]
+    volumes: [postgres:/var/lib/postgresql/data]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "benconnect", "-U", "benconnect"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  redis:
+    image: redis:8.4.0-alpine
+    restart: unless-stopped
+    networks: [data]
+    volumes: [redis:/data]
+    command: [redis-server, --appendonly, "yes", --maxmemory, 96mb, --maxmemory-policy, noeviction]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.9.1
+    restart: unless-stopped
+    networks: [data]
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    mem_limit: 512m
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.3.2
+    restart: unless-stopped
+    networks: [data]
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./infrastructure/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/benconnect.yaml:ro
+      - grafana:/var/lib/grafana
+    mem_limit: 512m
+networks:
+  application:
+  data:
+    internal: true
+volumes:
+  postgres:
+  redis:
+  prometheus:
+  grafana:

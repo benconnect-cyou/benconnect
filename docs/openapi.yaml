@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: BenConnect interne API
+  version: 0.1.0
+  description: Schnittstelle für bestätigte BenConnect-Konten derselben Web-Origin.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /rooms:
+    get:
+      operationId: listRooms
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200': { description: Verifizierte aktive Räume mit freigegebenen Zeitfenstern }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /bookings:
+    get:
+      operationId: listOwnBookings
+      responses:
+        '200': { description: Eigene Reservierungen }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: bookRoom
+      description: Bei Wiederholung mit gleichem Schlüssel und gleicher Eingabe wird dieselbe Buchung zurückgegeben.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roomId, requestKey, start, end, attendees]
+              properties:
+                roomId: { type: string, format: uuid }
+                requestKey: { type: string, format: uuid }
+                start: { type: string, format: date-time }
+                end: { type: string, format: date-time }
+                attendees: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        '201': { description: Bestätigte Buchung erstellt }
+        '200': { description: Idempotente Wiederholung }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Raum nicht verfügbar }
+        '409': { description: Buchungskonflikt oder Limit }
+        '422': { description: Ungültige Buchung }
+  /bookings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    get:
+      operationId: getOwnBooking
+      responses:
+        '200': { description: Eigene Buchung }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Buchung nicht gefunden }
+  /bookings/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      operationId: cancelOwnBooking
+      responses:
+        '204': { description: Storniert }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Buchung nicht gefunden }
+        '409': { description: Stornierung nicht möglich }
+  /website-ai/tutors:
+    post:
+      operationId: registerWebsiteTutor
+      description: Ein verifiziertes Konto registriert sich selbst. Neue Tutor-Konten starten mit 0 Punkten. Die Anfrage hat keinen Body.
+      responses:
+        '200':
+          description: Aktuelles Guthaben des freigeschalteten Kontos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points]
+                properties:
+                  points: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '422': { description: Unerwarteter Request-Body }
+  /website-ai/balance:
+    get:
+      operationId: getWebsiteAiBalance
+      responses:
+        '200':
+          description: Eigenes Guthaben und Preis pro Entwurf
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points, generationCost]
+                properties:
+                  points: { type: integer, minimum: 0 }
+                  generationCost: { type: integer, const: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Freigeschaltetes Tutor-Konto erforderlich }
+  /website-ai/generations:
+    post:
+      operationId: generateWebsite
+      description: Ein erfolgreicher Entwurf kostet einen Punkt. Gleiche UUID und gleicher Prompt liefern bei einer Wiederholung den gespeicherten Entwurf.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [requestKey, prompt]
+              properties:
+                requestKey: { type: string, format: uuid }
+                prompt: { type: string, minLength: 1, maxLength: 4000 }
+      responses:
+        '200': { $ref: '#/components/responses/WebsiteDraft' }
+        '201': { $ref: '#/components/responses/WebsiteDraft' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Freigeschaltetes Tutor-Konto und zulässige Origin erforderlich }
+        '409': { description: Guthaben fehlt, Generierung läuft oder UUID wurde mit anderem Prompt benutzt }
+        '422': { description: Ungültiger Generierungsauftrag }
+        '502': { description: Generierung fehlgeschlagen, Punkt erstattet }
+        '503': { description: Modelldienst nicht konfiguriert oder Dienst vorübergehend nicht verfügbar }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Secure-better-auth.session_token
+  parameters:
+    BookingId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    WebsiteDraft:
+      description: HTML-Entwurf als JSON
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [html]
+            properties:
+              html: { type: string, maxLength: 200000 }
+    Unauthorized:
+      description: Anmeldung mit verifiziertem Konto erforderlich.

@@ -1,0 +1,566 @@
+{
+  "de": {
+    "pages": {
+      "about": [
+        "Über BenConnect",
+        "BenConnect ist ein Bildungsprojekt. Es verbindet gemeinsame Lernplanung mit kostenlosen Lernorten."
+      ],
+      "features": [
+        "Funktionen",
+        "Erstelle und finde Lerngruppen, reserviere freigegebene Räume und verwalte Buchungen im persönlichen Kalender."
+      ],
+      "schools": [
+        "BenConnect für Schulen",
+        "Schulen können Mitglieder und schulinterne Lerngruppen in einem eigenen Bereich verwalten. Für kostenlose Lernräume können sich Einrichtungen als Raumpartner bewerben."
+      ],
+      "rooms": [
+        "Kostenlose Lernräume",
+        "Die Raumsuche im Dashboard zeigt freigegebene Räume verifizierter Einrichtungen. Dort findest du Zugangsbedingungen und freigegebene Zeitfenster."
+      ],
+      "providers": [
+        "Für Raumpartner",
+        "Verifizierte Einrichtungen können kostenlose Lernräume bereitstellen und Reservierungen anhand der Buchungsnummer prüfen."
+      ],
+      "partners": [
+        "Partner und Förderer",
+        "Hier findest du Organisationen, die BenConnect unterstützen. Die Partnerprofile geben einen Überblick über ihre Arbeit und verlinken auf ihre Websites."
+      ],
+      "contact": [
+        "Kontakt",
+        "Hier findest du den passenden Einstieg für Fragen zu Buchungen, Schulkonten und Raumpartneranträgen."
+      ],
+      "help": [
+        "Hilfe",
+        "Unter „Meine Buchungen“ findest du Buchungsnummer, Zugangshinweise und die Möglichkeit, künftige Reservierungen zu stornieren."
+      ],
+      "news": [
+        "Neuigkeiten",
+        "Schulen haben jetzt einen eigenen Bereich für Mitglieder und interne Lerngruppen. Einrichtungen können sich als Raumpartner bewerben."
+      ],
+      "changelog": [
+        "Versionsänderungen",
+        "Die wichtigsten Änderungen an BenConnect im Überblick."
+      ],
+      "privacy": [
+        "Datenschutz im Überblick",
+        "Dieser Überblick beschreibt, welche Daten BenConnect für Konten, Schulen, Raumbuchungen und Partneranträge verarbeitet."
+      ],
+      "imprint": [
+        "Impressum",
+        "Für diese Vorschau sind Betreiberangaben noch nicht veröffentlicht."
+      ],
+      "terms": [
+        "Hinweise zur Nutzung",
+        "Diese Hinweise erklären, wie du Lerngruppen, Lernräume und den Kalender nutzt."
+      ],
+      "security": [
+        "Sicherheit",
+        "BenConnect bestätigt die E-Mail-Adresse bei der Registrierung und prüft serverseitig, welche Daten ein Konto sehen oder ändern darf."
+      ],
+      "status": [
+        "Systemstatus",
+        "Aktuelle Datenbankprüfung"
+      ],
+      "login": [
+        "Anmelden",
+        "Melde dich mit deiner bestätigten E-Mail-Adresse an."
+      ],
+      "register": [
+        "Konto erstellen",
+        "Bestätige nach der Registrierung deine E-Mail-Adresse."
+      ],
+      "forgot-password": [
+        "Passwort zurücksetzen",
+        "Fordere einen Link für ein neues Passwort an."
+      ],
+      "reset-password": [
+        "Neues Passwort festlegen",
+        "Verwende mindestens zwölf Zeichen."
+      ]
+    },
+    "sections": {
+      "about": [
+        {
+          "heading": "Gemeinsam lernen",
+          "text": "Lerngruppen finden sich über das Unterrichtsfach zusammen. Verifizierte Einrichtungen stellen kostenlose Räume und buchbare Zeiten zur Verfügung.",
+          "link": {
+            "href": "/features",
+            "label": "Funktionen ansehen"
+          }
+        }
+      ],
+      "features": [
+        {
+          "heading": "Lerngruppen",
+          "text": "Suche nach einem Fach, tritt einer Gruppe mit freien Plätzen bei oder erstelle selbst eine Lerngruppe.",
+          "link": {
+            "href": "/dashboard/groups",
+            "label": "Lerngruppen öffnen"
+          }
+        },
+        {
+          "heading": "Lernräume und Kalender",
+          "text": "Wähle in der Raumsuche ein freigegebenes Zeitfenster. Bestätigte Buchungen erscheinen im Kalender und können als ICS-Datei exportiert werden.",
+          "link": {
+            "href": "/dashboard/rooms",
+            "label": "Raumsuche öffnen"
+          }
+        },
+        {
+          "heading": "Schulen",
+          "text": "Schuladmins verwalten ihre Mitglieder und legen Lerngruppen an, die innerhalb der Schule sichtbar sind.",
+          "link": {
+            "href": "/schools",
+            "label": "Mehr zur Schulverwaltung"
+          }
+        }
+      ],
+      "schools": [
+        {
+          "heading": "Einen Schulbereich einrichten",
+          "text": "Vertretungsberechtigte können mit einem bestätigten Konto einen Schulbereich beantragen. Die BenConnect-Administration prüft den Antrag. Nach der Genehmigung leitet das antragstellende Konto die Schulverwaltung."
+        },
+        {
+          "heading": "Mitglieder und Gruppen verwalten",
+          "text": "Schuladmins fügen bestätigte Konten per E-Mail-Adresse hinzu und verwalten die Lerngruppen ihrer Schule. Mitglieder öffnen den Schulbereich über ihr Dashboard."
+        }
+      ],
+      "providers": [
+        {
+          "heading": "Antrag stellen",
+          "text": "Melde dich mit einem bestätigten Konto an, nenne deine Einrichtung und beschreibe die Räume. Den Stand der Prüfung siehst du im Antrag."
+        },
+        {
+          "heading": "Räume bereitstellen",
+          "text": "Nach der Genehmigung kannst du im Partnerportal Räume anlegen, Zeitfenster freigeben und Buchungsnummern für deine Einrichtung prüfen."
+        }
+      ],
+      "partners": [
+        {
+          "heading": "Raumpartner werden",
+          "text": "Wenn du eine Einrichtung vertrittst und kostenlose Lernräume anbieten kannst, reiche einen Antrag ein.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Raumpartnerantrag öffnen"
+          }
+        },
+        {
+          "heading": "Lernräume finden",
+          "text": "Die Raumsuche zeigt freigegebene Räume mit Standort, Kapazität und Zugangshinweisen.",
+          "link": {
+            "href": "/dashboard/rooms",
+            "label": "Zur Raumsuche"
+          }
+        }
+      ],
+      "contact": [
+        {
+          "heading": "Zugang und Buchungen",
+          "text": "In der Hilfe findest du die Schritte zur Anmeldung, Passwortänderung und Stornierung.",
+          "link": {
+            "href": "/help",
+            "label": "Hilfe öffnen"
+          }
+        },
+        {
+          "heading": "Schulkonto",
+          "text": "Wenn dir ein Schulbereich fehlt, wende dich an die Schuladministration deiner Schule. Die Schulmitgliedschaften siehst du in deinem Dashboard.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "Meine Schulen"
+          }
+        },
+        {
+          "heading": "Raumpartner",
+          "text": "Den Antrag und seinen Bearbeitungsstand findest du im Bereich für Raumpartner.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Antrag und Status öffnen"
+          }
+        }
+      ],
+      "help": [
+        {
+          "heading": "Ich komme nicht in mein Konto",
+          "text": "Bei der Registrierung bestätigst du deine E-Mail-Adresse mit einem Code und legst ein Passwort fest. Danach meldest du dich mit E-Mail-Adresse und Passwort an.",
+          "link": {
+            "href": "/forgot-password",
+            "label": "Passwort zurücksetzen"
+          }
+        },
+        {
+          "heading": "Ich möchte meinen Termin ändern",
+          "text": "Storniere die künftige Buchung unter „Meine Buchungen“. Suche anschließend einen anderen freigegebenen Termin.",
+          "link": {
+            "href": "/dashboard/bookings",
+            "label": "Meine Buchungen"
+          }
+        },
+        {
+          "heading": "Ich finde meine Schule nicht",
+          "text": "Bitte deine Schuladministration, dein bestätigtes BenConnect-Konto der Schule zuzuordnen.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "Meine Schulen"
+          }
+        }
+      ],
+      "news": [
+        {
+          "heading": "Schulinterne Lerngruppen",
+          "text": "Mitglieder sehen ihre Schulen und deren interne Gruppen unter „Meine Schulen“.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "Zum Schulbereich"
+          }
+        },
+        {
+          "heading": "Anträge für Raumpartner",
+          "text": "Einrichtungen können ihre Lernräume für die Prüfung vorschlagen und den Stand ihres Antrags verfolgen.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Zum Raumpartnerantrag"
+          }
+        }
+      ],
+      "changelog": [
+        {
+          "heading": "Schulverwaltung und Partneranträge",
+          "text": "Schulbereiche mit Mitgliedschaften und internen Gruppen sowie Antrag, Prüfung und Freigabe für Raumpartner."
+        },
+        {
+          "heading": "Raumbuchung und Zeitfenster",
+          "text": "Freigegebene Termine stehen am Raum im Partnerportal und in der Raumsuche. Bestätigte Buchungen erscheinen im Kalender und werden per E-Mail bestätigt."
+        },
+        {
+          "heading": "Registrierung und Anmeldung",
+          "text": "Ein E-Mail-Code bestätigt die Adresse beim Anlegen eines Kontos. Für spätere Anmeldungen verwendest du dein Passwort."
+        }
+      ],
+      "privacy": [
+        {
+          "heading": "Konto und Sitzung",
+          "text": "Zum Konto gehören Anzeigename, E-Mail-Adresse und ein Passwort-Hash. Ein Sitzungscookie verbindet deinen Browser nach der Anmeldung mit deinem Konto."
+        },
+        {
+          "heading": "Schulen und Buchungen",
+          "text": "BenConnect speichert Schul- und Gruppenmitgliedschaften sowie Angaben zu deinen Buchungen wie Raum, Termin und Teilnehmerzahl. Berechtigte Raumpartner können Buchungsangaben für ihre Räume anhand der Buchungsnummer prüfen."
+        },
+        {
+          "heading": "E-Mails und Partneranträge",
+          "text": "BenConnect verschickt E-Mails für die Kontobestätigung, angeforderte Passwort-Resets und Buchungsbestätigungen. Die Administration kann Einrichtung, Beschreibung und Kontoadresse aus Raumpartneranträgen für die Prüfung einsehen."
+        }
+      ],
+      "terms": [
+        {
+          "heading": "Kostenlose Lernräume",
+          "text": "Reservierung und Nutzung der angebotenen Lernräume sind kostenlos. Prüfe vor dem Besuch Standort, Zugangsbedingungen und Teilnehmerlimit."
+        },
+        {
+          "heading": "Buchungen verwalten",
+          "text": "Bestätigte Buchungen findest du im Dashboard. Wenn ihr einen Termin nicht wahrnehmen könnt, storniere die Buchung dort vor Beginn."
+        },
+        {
+          "heading": "Räume anbieten",
+          "text": "Stelle nur Räume für eine Einrichtung bereit, die du vertreten darfst, und gib nur Zeitfenster frei, in denen die Räume genutzt werden können."
+        }
+      ],
+      "security": [
+        {
+          "heading": "Kontoschutz",
+          "text": "Passwörter werden mit Argon2id gehasht. Im Dashboard kannst du dein Passwort ändern und deine aktiven Sitzungen verwalten.",
+          "link": {
+            "href": "/dashboard/settings",
+            "label": "Kontoeinstellungen öffnen"
+          }
+        },
+        {
+          "heading": "Berechtigungen",
+          "text": "Schulinterne Lerngruppen sind für Mitglieder der jeweiligen Schule sichtbar. Raumpartner prüfen Buchungen ihrer eigenen Einrichtung."
+        }
+      ]
+    }
+  },
+  "en": {
+    "pages": {
+      "about": [
+        "About BenConnect",
+        "BenConnect helps people plan their studies together and find free places to learn."
+      ],
+      "features": [
+        "Features",
+        "Find or create study groups, book available rooms and manage bookings in your calendar."
+      ],
+      "schools": [
+        "BenConnect for schools",
+        "Schools can manage members and private study groups. Organizations can apply to offer free study rooms."
+      ],
+      "rooms": [
+        "Free study rooms",
+        "Find rooms offered by verified organizations, along with access instructions and available times."
+      ],
+      "providers": [
+        "For room providers",
+        "Verified organizations can offer free study rooms and check reservations by booking reference."
+      ],
+      "partners": [
+        "Partners and supporters",
+        "Meet the organizations that support BenConnect and visit their websites."
+      ],
+      "contact": [
+        "Contact",
+        "Find help with bookings, school accounts and room provider applications."
+      ],
+      "help": [
+        "Help",
+        "Open your bookings to find booking references and access instructions, or cancel future bookings."
+      ],
+      "news": [
+        "News",
+        "Schools have their own workspace for members and private study groups. Organizations can now apply to become room providers."
+      ],
+      "changelog": [
+        "Changelog",
+        "Recent changes to BenConnect."
+      ],
+      "privacy": [
+        "Privacy overview",
+        "See what information BenConnect processes for accounts, schools, room bookings and partner applications."
+      ],
+      "imprint": [
+        "Legal notice",
+        "Operator details have yet to be published for this preview."
+      ],
+      "terms": [
+        "Usage guidelines",
+        "Learn how to use study groups, study rooms and the calendar."
+      ],
+      "security": [
+        "Security",
+        "BenConnect verifies email addresses at registration and checks which information each account may access or change."
+      ],
+      "status": [
+        "System status",
+        "Current database check"
+      ],
+      "login": [
+        "Sign in",
+        "Sign in with your verified email address."
+      ],
+      "register": [
+        "Create an account",
+        "Verify your email address during registration."
+      ],
+      "forgot-password": [
+        "Reset your password",
+        "Request a link to set a new password."
+      ],
+      "reset-password": [
+        "Set a new password",
+        "Use at least twelve characters."
+      ]
+    },
+    "sections": {
+      "about": [
+        {
+          "heading": "Learn together",
+          "text": "Find other learners by subject. Verified organizations provide free rooms and bookable times.",
+          "link": {
+            "href": "/features",
+            "label": "Explore features"
+          }
+        }
+      ],
+      "features": [
+        {
+          "heading": "Study groups",
+          "text": "Search by subject, join a group with places available, or create your own.",
+          "link": {
+            "href": "/dashboard/groups",
+            "label": "Open study groups"
+          }
+        },
+        {
+          "heading": "Study rooms and calendar",
+          "text": "Choose an available time in the room search. Confirmed bookings appear in your calendar and can be exported as ICS files.",
+          "link": {
+            "href": "/dashboard/rooms",
+            "label": "Find a room"
+          }
+        },
+        {
+          "heading": "Schools",
+          "text": "School administrators manage members and create study groups visible within their school.",
+          "link": {
+            "href": "/schools",
+            "label": "About school workspaces"
+          }
+        }
+      ],
+      "schools": [
+        {
+          "heading": "Set up a school workspace",
+          "text": "Authorized representatives with a verified account can apply. BenConnect reviews the application. Once approved, the applicant can administer the workspace."
+        },
+        {
+          "heading": "Manage members and groups",
+          "text": "School administrators add verified accounts by email address and manage their school's study groups. Members can open the workspace from their dashboard."
+        }
+      ],
+      "providers": [
+        {
+          "heading": "Apply to become a provider",
+          "text": "Sign in with a verified account, name your organization and describe the rooms. You can track the review in your application."
+        },
+        {
+          "heading": "Make rooms available",
+          "text": "Once approved, you can add rooms, publish available times and check booking references in the provider portal."
+        }
+      ],
+      "partners": [
+        {
+          "heading": "Become a room provider",
+          "text": "If you represent an organization that can offer free study rooms, submit an application.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Open provider application"
+          }
+        },
+        {
+          "heading": "Find study rooms",
+          "text": "The room search shows available rooms, locations, capacity and access instructions.",
+          "link": {
+            "href": "/dashboard/rooms",
+            "label": "Find a room"
+          }
+        }
+      ],
+      "contact": [
+        {
+          "heading": "Access and bookings",
+          "text": "The help page explains how to sign in, reset a password and cancel a booking.",
+          "link": {
+            "href": "/help",
+            "label": "Open help"
+          }
+        },
+        {
+          "heading": "School account",
+          "text": "Contact your school administrator if you cannot see a school you belong to. Your school memberships appear in your dashboard.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "My schools"
+          }
+        },
+        {
+          "heading": "Room providers",
+          "text": "Open the room provider area to submit an application or check its progress.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Application and status"
+          }
+        }
+      ],
+      "help": [
+        {
+          "heading": "I cannot access my account",
+          "text": "When registering, verify your address with an email code and set a password. For subsequent sign-ins, use your address and password.",
+          "link": {
+            "href": "/forgot-password",
+            "label": "Reset password"
+          }
+        },
+        {
+          "heading": "I need to change a booking",
+          "text": "Cancel the future reservation in My bookings, then choose another available time.",
+          "link": {
+            "href": "/dashboard/bookings",
+            "label": "My bookings"
+          }
+        },
+        {
+          "heading": "I cannot find my school",
+          "text": "Ask your school administrator to add your verified BenConnect account to the school.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "My schools"
+          }
+        }
+      ],
+      "news": [
+        {
+          "heading": "Private school study groups",
+          "text": "Members can find their schools and private groups under My schools.",
+          "link": {
+            "href": "/dashboard/schools",
+            "label": "Open school workspaces"
+          }
+        },
+        {
+          "heading": "Room provider applications",
+          "text": "Organizations can submit rooms for review and track their application.",
+          "link": {
+            "href": "/provider/apply",
+            "label": "Open provider application"
+          }
+        }
+      ],
+      "changelog": [
+        {
+          "heading": "School workspaces and provider applications",
+          "text": "School memberships and private groups, plus a review and approval process for room providers."
+        },
+        {
+          "heading": "Room bookings and availability",
+          "text": "Available times appear in the provider portal and room search. Confirmed bookings appear in the calendar and are confirmed by email."
+        },
+        {
+          "heading": "Registration and sign-in",
+          "text": "Use an email code to verify your address when creating an account. Use your password for later sign-ins."
+        }
+      ],
+      "privacy": [
+        {
+          "heading": "Accounts and sessions",
+          "text": "Your account contains a display name, email address and password hash. A session cookie connects your browser to your account after sign-in."
+        },
+        {
+          "heading": "Schools and bookings",
+          "text": "BenConnect stores school and group memberships and booking details such as the room, time and number of participants. Authorized room providers can check bookings for their own rooms by booking reference."
+        },
+        {
+          "heading": "Emails and applications",
+          "text": "BenConnect emails account verification codes, requested password reset links and booking confirmations. Administrators can see the organization, description and account email address when reviewing provider applications."
+        }
+      ],
+      "terms": [
+        {
+          "heading": "Free study rooms",
+          "text": "Booking and using study rooms is free. Check the location, access instructions and capacity before visiting."
+        },
+        {
+          "heading": "Manage bookings",
+          "text": "Find confirmed bookings in your dashboard. If you cannot attend, cancel the booking before it starts."
+        },
+        {
+          "heading": "Offer rooms",
+          "text": "Only list rooms for an organization you represent, and only publish times when the rooms can be used."
+        }
+      ],
+      "security": [
+        {
+          "heading": "Account protection",
+          "text": "Passwords are hashed with Argon2id. You can change your password and manage active sessions in your dashboard.",
+          "link": {
+            "href": "/dashboard/settings",
+            "label": "Open account settings"
+          }
+        },
+        {
+          "heading": "Permissions",
+          "text": "Private school groups are visible to members of the relevant school. Room providers can check bookings for their own organization."
+        }
+      ]
+    }
+  }
+}

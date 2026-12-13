@@ -1,0 +1,7 @@
+{
+  "name":"@benconnect/core","private":true,"type":"module",
+  "exports":{"./*":"./src/*.ts"},
+  "scripts":{"generate":"prisma generate --config prisma7.config.ts","migrate":"prisma migrate deploy --config prisma7.config.ts"},
+  "dependencies":{"@node-rs/argon2":"2.0.2","@prisma/adapter-pg":"7.10.1","@prisma/client":"7.10.1","better-auth":"1.7.28","nodemailer":"10.6.1","zod":"4.6.7"},
+  "devDependencies":{"prisma":"7.10.1"}
+}

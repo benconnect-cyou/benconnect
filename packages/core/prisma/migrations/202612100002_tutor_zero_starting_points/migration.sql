@@ -1,0 +1,1 @@
+ALTER TABLE "TutorWallet" ALTER COLUMN "points" SET DEFAULT 0;

@@ -1,0 +1,11 @@
+name: benconnect_dart
+description: Dart migration of the BenConnect web application.
+version: 0.1.0
+environment:
+  sdk: ^3.14.0
+dependencies:
+  postgres: ^3.7.1
+  argon2id: ^1.0.0
+  mailer: ^7.3.1
+  mime: ^2.1.0
+  image: ^4.13.1

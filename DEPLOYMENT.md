@@ -1,88 +1,28 @@
-# Deployment Guide
+# Deployment
 
-```
-benconnect.cyou, www.benconnect.cyou
-    -> Render (single Docker service: gunicorn/Flask)
-        - serves the static frontend (flutter_app/docs)
-        - serves the JSON API
-        - talks to MongoDB Atlas (app data)
-```
+Diese Konfiguration dient dem Aufbau einer isolierten Staging-Instanz. Vor einem produktiven Betrieb gelten die offenen Freigabepunkte der Roadmap.
 
-One Render web service builds the `Dockerfile` and serves everything: `app.py`
-sets `static_folder` to `flutter_app/docs` and has routes (`/`, `/dashboard`,
-`/settings`, `/chat`, `/setup`, `/admin`, `/einladung/...`) that hand back the
-matching HTML file, so the same Flask/gunicorn process is both the site and
-the API. There is no separate frontend host, no CORS, and no cross-subdomain
-cookie dance — everything is same-origin.
+1. Node-Abhängigkeiten auflösen, Lockdatei prüfen und versionieren. Die Containerkonfiguration erwartet diese Datei.
+2. `.env` mit restriktiven Dateirechten anlegen. Für das Compose-Datenbankpasswort ein URL-sicheres Geheimnis verwenden. SMTP-Verbindung und Absender festlegen. Für das Produktionsimage muss `APP_ORIGIN` auf eine HTTPS-Origin zeigen.
+3. `docker compose config --quiet` und `docker compose up -d --build` auf der isolierten Instanz ausführen. Migrationen laufen vor Web und Worker.
+4. TLS-Zertifikat für `benconnect.cyou` und `www.benconnect.cyou` einrichten und die nginx-Vorlage nach `nginx -t` aktivieren. Port 3000 nur auf Loopback belassen. Für Cloudflare Full (strict) verwenden. Für die Client-IP hinter Cloudflare die gepflegten IPv4- und IPv6-Netze von Cloudflare mit `set_real_ip_from` und `real_ip_header CF-Connecting-IP` im nginx-Server konfigurieren. Den Anwendungskopf `X-BenConnect-Client-IP` aus nginx setzen.
+5. Gesundheitsprüfung, SMTP, Buchung, Stornierung und Backup-Restore mit synthetischen Testdaten prüfen.
 
-The app itself is stateless (all data lives in MongoDB Atlas), so the service
-runs with no persistent disk.
+Im Pilotbetrieb richtet ein autorisierter Betreiber verifizierte Anbieter und Mitgliedschaften manuell ein. Den Anbieter und seine ausschließliche Kostenfreiheit vor der Zuordnung prüfen. Das Partnerportal erlaubt danach, geeignete Räume und Zeitfenster einzutragen. Räume mit Alters-, Aufsichts- oder Genehmigungsanforderungen warten auf automatische Berechtigungsprüfung.
 
-## Database: MongoDB Atlas
+Das optionale Profil `monitoring` startet Prometheus und Grafana. Setze vor dem Start `GRAFANA_ADMIN_PASSWORD`. Grafana ist nur auf Loopback erreichbar. Prometheus erfasst aktuell die Datenbankprüfung und deren Laufzeit. S3 und weitere Komponentensignale stehen aus.
 
-1. Create a free (M0) cluster at https://cloud.mongodb.com.
-2. **Database Access** → add a user + password.
-3. **Network Access** → allow `0.0.0.0/0` (Render egress IPs vary; use a strong
-   password), or add Render's static outbound IPs if you pin them.
-4. **Connect → Drivers → Python** → copy the URI (`mongodb+srv://…`).
-  The application enforces TLS for non-local MongoDB connections; do not use
-  an unencrypted `mongodb://` URI in Render.
-5. One-time data import from the old SQLite DB:
-   ```bash
-   MONGODB_URI="mongodb+srv://…" MONGODB_DB=grouply \
-       python migrate_sqlite_to_mongo.py users.db
-   ```
-   Remaps integer ids to ObjectIds and rewrites all foreign keys. Refuses to run
-   over non-empty collections unless you pass `--force`.
+## Freigabe
 
-Indexes are created automatically on app startup (`init_db()` → `ensure_indexes()`).
+- Die Vorschau verwendet eigene Testdaten und bleibt mit `ENABLE_REGISTRATION=false` und `X-Robots-Tag: noindex, nofollow` von der Freigabe getrennt.
+- Eine eigene Produktionsdatenbank bereitstellen. Produktionsgeheimnisse, SMTP-Zugang und den privaten Backup-Schlüssel außerhalb des Repositories verwahren. Testkonten und Vorschau-Passwörter bleiben in der Vorschau.
+- Für Selbstregistrierung mit E-Mail-Code `ENABLE_REGISTRATION=true` und `ENABLE_EMAIL_OTP=true` im Webdienst setzen, sobald der produktive Mailversand geprüft und die Freigabe erteilt ist. Der Code bestätigt die E-Mail-Adresse beim Erstellen des Kontos. Für spätere Anmeldungen verwenden alle Konten ihr Passwort.
+- Bei Cloudflare Email Sending `SMTP_HOST=smtp.mx.cloudflare.net`, `SMTP_PORT=465` und `SMTP_USER=api_token` setzen. `SMTP_PASSWORD` aus einem serverseitigen Secret mit der Berechtigung „Email Sending: Edit“ laden. Der Vorschau-Dienst liest den Token als `SMTP_PASSWORD` aus `/etc/benconnect/smtp.env` (Dateirechte `0600`). `MAIL_FROM` muss zu einer für den Versand eingerichteten Domain gehören. Für öffentliche Empfänger die Beschränkungen des Cloudflare-Tarifs und die Zustellung an kontrollierte Testpostfächer prüfen.
+- Den Worker mit demselben SMTP-Dienst starten und eine Testbuchung samt Bestätigung, Zugriff mit einem zweiten Raumpartnerkonto und Stornierung prüfen.
+- Verschlüsselte Sicherungen an ein unabhängiges, privates Ziel schreiben und einen Wiederherstellungslauf auf einer separaten Datenbank prüfen. Alarmierung für fehlgeschlagene Sicherungen, Web-Readiness und Worker-Rückstand einrichten.
+- Impressum, Datenschutz, Nutzungsbedingungen, Kontakt für Datenschutz und Sicherheitsmeldungen sowie den Umgang mit Minderjährigen und Moderation gemäß den offenen Projektprüfungen freigeben. Vor öffentlicher Registrierung muss das abgestimmte Einwilligungsverfahren auch in der Anwendung greifen.
+- Erst nach Abschluss der für den gewählten Startumfang geltenden Freigabepunkte die öffentliche Registrierung aktivieren. Bei einem Vorfall die Registrierung schließen und bei Bedarf den vorherigen geprüften Versionsstand bereitstellen. Rücksicherung nur nach Prüfung des möglichen Datenverlusts.
 
-## App + site: Render
+## Aktive Dart-Instanz · 13. Dezember 2026
 
-Render builds the existing `Dockerfile` (gunicorn on `$PORT`). Config is in
-`render.yaml`; secrets are set in the Render dashboard (never in the repo).
-
-Environment variables (Render → service → Environment):
-- `MONGODB_URI` — the Atlas connection string  ⚠️ required
-- `MONGODB_REQUIRED=1` — prevents the insecure in-memory fallback in production
-- `MONGODB_DB` — `grouply` (already defaulted in render.yaml)
-- `FLASK_SECRET_KEY` — Render can generate it (render.yaml `generateValue`)
-- `SESSION_COOKIE_SECURE=1` — Secure cookies over HTTPS (already in render.yaml)
-- `OPENAI_API_KEY`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`
-
-`SESSION_COOKIE_DOMAIN` / `FLASK_ALLOWED_ORIGINS` are only needed if you ever
-split the frontend onto a different origin again — leave them unset for the
-normal same-origin setup.
-
-Render auto-deploys on push (`autoDeploy: true`). The optional
-`.github/workflows/backend-deploy.yml` also pokes the Render deploy API
-(`RENDER_API_KEY` + `RENDER_SERVICE_ID` secrets).
-
-### Custom domains
-
-In the Render dashboard → service → Settings → Custom Domains, add:
-- `benconnect.cyou`
-- `www.benconnect.cyou`
-
-For each domain Render shows the DNS record to create. At your DNS provider
-for `benconnect.cyou`:
-- Apex (`benconnect.cyou`): Render will give you either an A record (their
-  anycast IP) or ask you to use an ALIAS/ANAME if your DNS host supports it.
-- `www`: CNAME to the hostname Render gives you (typically
-  `<service>.onrender.com`).
-
-Wait for each domain to show "Verified" in Render (DNS propagation + automatic
-TLS certificate issuance).
-
-⚠️ Do not leave the apex domain's DNS pointed at GitHub Pages or Cloudflare
-Pages — this repo no longer publishes a separate static site there.
-
-## Local development
-
-```bash
-pip install -r requirements.txt
-# needs a MongoDB — local mongod or an Atlas dev cluster
-MONGODB_URI="mongodb://localhost:27017" MONGODB_DB=grouply python app.py
-```
-Do NOT set `SESSION_COOKIE_*` locally (they force Secure cookies, which browsers
-drop over http://localhost).
+Die aktive Domain wird über nginx an den Docker-Container `benconnect-dart-web` auf `127.0.0.1:31900` weitergeleitet. `benconnect-dart-booking-mail` ist der Docker-Mailworker. Beide verwenden die bestehende PostgreSQL-Datenbank und die vorhandenen, außerhalb des Repositories gespeicherten Geheimnisse. Der vorherige Next.js-Dienst läuft auf `127.0.0.1:3001` als Rückfalloption; sein Systemd-Mailworker ist deaktiviert. Details und Rückfallweg stehen in `apps/dart/README.md`. `apps/dart/compose.production.yaml` ist eine Vorlage für spätere Containerstarts; die aktiven Container wurden direkt mit Docker gestartet.

@@ -1,0 +1,204 @@
+# Roadmap
+
+### Dart-Migration · 12. Dezember 2026
+
+- Ein eigenständiger Dart-Server unter `apps/dart` rendert die Startseite und einfache öffentliche Informationsseiten auf Deutsch und Englisch. Geschützte Bereiche und APIs melden HTTP 503, bis ihre Logik portiert und geprüft wurde.
+- `dart analyze apps/dart` meldete keine Probleme. Lokale HTTP-Prüfungen ergaben 200 für Startseite, `/features`, `/health` und Stylesheet, 404 für unbekannte Seiten sowie 503 für `/dashboard`.
+- Die Migration ist noch nicht abgeschlossen. Die bestehende Next.js-Anwendung bleibt für Konten, Buchungen, Schulen, Partnerportal und APIs erforderlich. Der Dart-Server wurde nicht bereitgestellt.
+
+1. Repository, pnpm-Workspace, Versionsbasis und Dokumentation.
+2. PostgreSQL-Migration, Redis, Compose, Readiness und CI.
+3. Design-Tokens, responsive Navigation und Systemfarbschema.
+4. Öffentliche Seiten, zweisprachige Inhaltsstruktur, SEO und Rechtsprüfungshinweise.
+5. Verifizierte Konten, Sitzungen, Passwort-Wiederherstellung, danach Einwilligungen, Passkeys und 2FA.
+6. Dashboard und Lerngruppen, danach Lernpartner mit Freigaben und Moderation.
+7. Interne kostenlose Reservierungen, anschließend Öffnungszeiten, Aufsicht, Gruppen und Genehmigungen.
+8. Partnerportal, später externe API, Sandbox, OAuth und Webhooks.
+9. Aufgaben, Kalender, Nachrichten und Benachrichtigungen.
+10. Schulverwaltung, Berechtigungen, Moderation, Support und CMS.
+11. Statushistorie, Kennzahlen und Betriebsüberwachung.
+12. Integration, End-to-End, Sicherheits-, Performance- und Barrierefreiheitsprüfungen.
+13. Staging, Backup-/Restore-Übung und Freigabe für einen späteren Produktionsbetrieb.
+
+Siehe unten für den tatsächlich erreichten Stand.
+
+## Stand 0.1.0 · 26. November 2026
+
+| Phase | Implementiert | Offen |
+|---|---|---|
+| 1–2 | Git, pnpm-Workspace, Architektur, Sicherheits- und Betriebsdokumentation, Prisma-Schema und initiale PostgreSQL-Migration, Redis-Container, Readiness | Paketinstallation, Lockdatei, Prisma-Schemaverifikation, Migrationstest, Redis-Einbindung |
+| 3–4 | Design-Tokens, responsive Oberflächen, Systemfarbschema, öffentliche Seiten, rechtliche Prüfhinweise, Sitemap und Robots | Englisch und Sprachwechsel, vollständige Barrierefreiheitsprüfung, Motion/shadcn-Komponenten, Kontaktkanal, Inhaltsverwaltung |
+| 5 | Better-Auth-Anbindung mit Argon2id, E-Mail-Verifizierung, Passwortwechsel/-reset und Sitzungsverwaltung | Auth-E2E, Profile, Passkeys, TOTP, Wiederherstellungscodes, Ereignisse, Einwilligungen, Löschung und Export |
+| 6 | Dashboard mit Datenbankabfragen, Gruppensuche, Erstellen, Bearbeiten, Löschen, Beitreten und Verlassen | Erweiterte Gruppenrechte, Anfragen, Einladungen, Matching sowie Lernpartner und Freigaben |
+| 7–8 | Interne Einzelreservierungen, freigegebene Zeitfenster, Teilnehmerlimit, Transaktionsschutz, eindeutige Buchungsnummer, Bestätigung im Dashboard, E-Mail-Outbox, Kalendereintrag, Stornierung, geschützte Partnerprüfung und einfache Raumverwaltung | End-to-End-Nachweis mit SMTP, Karten, Gruppenbuchungen, Aufsichts- und Altersprüfung, Genehmigungen, Wartelisten, Wiederholung, Partner-Onboarding, externe Adapter/OAuth/Webhooks/Sandbox |
+| 9–10 | Buchungskalender als Terminliste und ICS-Export | Kalenderansichten, Aufgaben, Nachrichten und WebSockets, Benachrichtigungszentrale, Schulen, Rollenverwaltung, Admin, Support und Moderation |
+| 11 | Aktuelle Datenbankprobe, Prometheus-Scrape und Grafana-Datenquelle | Monitoring der übrigen Dienste, Historie, Vorfälle, Worker- und SMTP-Signale |
+| 12–13 | Unit-, Integrations- und Browser-Testquellen, GitHub Actions, Docker-/nginx-Konfiguration sowie Skripte für Datenbanksicherung und Wiederherstellung | Build-, Installations-, Sicherheits-, Deployment- und Restore-Nachweis, Lockdatei, vollständige Betriebsfreigabe und Backup-Automatisierung |
+
+### Tatsächlich ausgeführte Prüfungen
+
+- TypeScript-Syntax und lokale Imports ohne generierten Prisma-Client mit Babel geprüft. JSON und YAML wurden geparst. Shell-Syntax für Installations-, Backup- und Wiederherstellungsskripte wurde geprüft.
+- Sieben direkte Laufzeitassertionen für Berliner Sommerzeit, UTC-Zeitpunkte, ICS-Kodierung und Zeilenfaltung bestanden.
+- Node.js 24 und pnpm 10.32.1 lokal eingerichtet, Lockdatei erzeugt und Abhängigkeiten installiert. Prisma-Client generiert und die initiale Migration auf einer isolierten PostgreSQL-17-Instanz angewendet.
+- Typecheck, ESLint und Next-Build bestanden. Vitest meldete fünf bestandene Tests einschließlich des Buchungsintegrationstests für konkurrierende Zugriffe, Idempotenz, Berechtigungen und Stornierung.
+- Die lokale Startseite und `/api/health` lieferten HTTP 200. Der Datenbankstatus war bereit.
+- Beide Playwright-Tests bestanden bei vorgewärmtem Entwicklungsserver. Beim ersten Durchlauf mit funktionsfähigem Chromium lief die Prüfung der öffentlichen Navigation in ein Timeout.
+- Der Abhängigkeitsaudit meldete 30 Schwachstellen, darunter acht mit hoher und eine mit kritischer Schwere. SMTP und Compose wurden in diesem Lauf nicht geprüft.
+- Die Registrierung bleibt bis zur Freigabe standardmäßig geschlossen. Das Buchungsportal ist auf direkt verwaltete Räume ohne zusätzliche Freigabe oder Aufsicht begrenzt. Der SMTP-Worker verwendet wiederholbare Zustellung mit deterministischer Message-ID. Eine doppelte E-Mail bleibt möglich, falls SMTP die Nachricht annimmt, bevor der Worker den Versandstatus speichert.
+
+### Öffentliche Vorschau · 26. November 2026
+
+- `https://benconnect.cyou` liefert die Vorschau über Cloudflare und nginx aus. Der erneute Next-Build und die Migration einer separaten, leeren Vorschau-Datenbank waren erfolgreich.
+- Über die öffentliche Domain wurden Startseite, Funktionsseite, Über-Seite und Impressum mit HTTP 200 geprüft. Das Dashboard verlangt eine Anmeldung. Die Statusseite sowie die Endpunkte für Healthcheck und Metriken liefern öffentlich HTTP 404.
+- Die Vorschau hat geschlossene Registrierung und sendet `X-Robots-Tag: noindex, nofollow`. Cloudflare verwendet für den Ursprung Full mit einem selbstsignierten Zertifikat. Die öffentliche HTTPS-Verbindung wurde geprüft. Neustart und SMTP wurden für diese Instanz nicht getestet.
+
+### Administration der Vorschau · 26. November 2026
+
+- Systemweite Admin-Rolle mit geschützter Verwaltung für Konten, Rollen, Sitzungen, Lerngruppen, Raumpartner, Räume und Stornierungen. Die Rolle ist für bestehende und neue Standardkonten standardmäßig deaktiviert. Die Migration wurde auf der lokalen Test- und der Vorschau-Datenbank angewendet.
+- Typecheck, ESLint, Next-Build und alle fünf Vitest-Tests bestanden. Chromium bestätigte am HTTPS-Ursprung den Gastschutz, die Admin-Anmeldung, das Anlegen eines synthetischen Kontos und die wirksame Vergabe und Entziehung von Adminrechten. Das Prüfkonto und die Testsitzung wurden entfernt.
+- Der erneute Abhängigkeitsaudit meldete weiterhin 30 Schwachstellen, darunter acht hohe und eine kritische.
+
+### Anmeldung über die öffentliche Domain
+
+- nginx leitet `www.benconnect.cyou` per HTTP 308 auf die konfigurierte Anmeldedomain `benconnect.cyou` weiter. nginx-Konfiguration und öffentliche Weiterleitung wurden geprüft.
+- Chromium bestätigte Anmeldung, Zugriff aufs Dashboard und die Verwaltung, fortbestehende Sitzung nach Neuladen sowie Abmeldung über die öffentliche Domain. Der Ablauf wurde auch mit Einstieg über `www` geprüft.
+
+- Die Hauptnavigation zeigt bei bestätigter Sitzung „Dashboard“. Ein direkter Aufruf von `/login` führt angemeldete Konten zum Dashboard. Gastnavigation, Anmeldung, Neuladen, direkter Login-Aufruf und Abmeldung wurden in Chromium auf der öffentlichen Domain geprüft.
+- Typecheck, ESLint, Next-Build, fünf Vitest-Tests und zwei öffentliche Playwright-Tests bestanden. Der Abhängigkeitsaudit meldete weiterhin 30 Schwachstellen, darunter eine kritische.
+
+### Freigabevorbereitung · 27. November 2026
+
+- Die aktualisierte Lockdatei löst die zuvor gemeldeten Paketbefunde auf. Typecheck, ESLint, fünf Vitest-Tests und der Build ohne Laufzeitgeheimnisse bestanden. Der pnpm-Audit meldete null bekannte Schwachstellen.
+- Das isolierte Compose-Projekt startete PostgreSQL, Redis, Web und Worker. Beide Migrationen liefen erfolgreich. Die Sicherung wurde mit age verschlüsselt und in eine separate Datenbank zurückgespielt. Prüfsumme, synthetische Buchung, Kalendereintrag und Migrationshistorie wurden bestätigt.
+- Zwei öffentliche Playwright-Tests bestanden. Der automatisierte mobile axe-Test meldete nach der Korrektur der Linkdarstellung keine Verstöße auf Startseite, Funktionsseite, Login und Registrierung. Eine vollständige Barrierefreiheitsprüfung steht aus.
+- In der isolierten Anwendung bestätigte der TLS-SMTP-Test Verifizierung, Passwort-Reset, Buchungsbestätigung durch den Worker, Kalender, Stornierung und Zugriffstrennung zwischen zwei Raumpartnern.
+- Die alternative Selbstregistrierung mit E-Mail-Code wurde mit einem isolierten SMTP-Postfach im Browser geprüft. Regulärer Passwort-Login, falscher Code und Wiederverwendung des Codes wurden abgewiesen. Die erneute Anmeldung mit neuem Code funktionierte. Öffentliche Registrierung und Code-Login wurden nach bestätigtem Empfang einer SMTP-Testmail aktiviert.
+- Auf beiden Hostnamen ist ein Let's-Encrypt-Ursprungszertifikat aktiv. Der Erneuerungstest und Cloudflares hostnamebezogene Full-(strict)-Regel wurden geprüft. nginx übernimmt die Client-IP nur von den veröffentlichten Cloudflare-Netzen.
+- Cloudflare Email Sending ist für die Domain eingerichtet. TLS zum SMTP-Endpunkt wurde bestätigt. SMTP-Anmeldung und Testversand mit dem korrigierten Token waren erfolgreich. Der Empfang der Testmail wurde bestätigt. Danach lieferten das öffentliche Registrierungsformular und die Sitzungs-API erfolgreiche Antworten.
+
+### Registrierung, Passwort-Anmeldung und Buchungsmails
+
+- Der sechsstellige Code dient der E-Mail-Bestätigung bei der Registrierung. Beim Bestätigen wird das Passwort gesetzt. Im isolierten Browser-Test wurden ein falscher und ein bereits verwendeter Code, ein zuvor unbestätigtes Passwort und der deaktivierte Code-Login abgewiesen. Die Anmeldung mit dem neu gesetzten Passwort war erfolgreich.
+- Registrierung mit Code und Anmeldung mit Passwort wurden auf der öffentlichen Domain geprüft. Der Buchungsmail-Worker ist mit dem bestätigten Cloudflare-SMTP-Zugang gestartet. Sein Versand wurde zuvor mit isolierten Buchungen und einem SMTP-Testpostfach geprüft.
+- Typecheck, ESLint, Build, fünf Vitest-Tests und der Abhängigkeitsaudit bestanden.
+
+### Sichtbarkeit freigegebener Zeitfenster
+
+- Das Partnerportal zeigt kommende freigegebene Zeiten direkt am Raum. Die Raumsuche zeigt auch Termine ab dem sechsten Zeitfenster. Nach der Freigabe werden beide Ansichten aktualisiert.
+- Der isolierte Browser-Test bestätigte die Freigabe per Formular, das sechste Zeitfenster im Partnerportal und in der Raumsuche sowie den gesperrten Partnerzugriff für ein reguläres Konto. Typecheck, ESLint, Next-Build und fünf Vitest-Tests bestanden. Der Abhängigkeitsaudit meldete keine bekannten Schwachstellen. Die öffentliche Startseite lieferte nach dem Neustart HTTP 200.
+
+### Schulmandanten und Raumpartneranträge
+
+- Die Systemadministration kann Schulen anlegen und Schuladmin-Rechte vergeben oder entziehen. Schuladmins verwalten Mitglieder und schulinterne Lerngruppen. Normale Konten sehen ihre eigenen Schulen. Gruppen ohne Schulzuordnung behalten ihre bisherigen Zugriffsregeln.
+- Verifizierte Konten können Raumpartneranträge einreichen und deren Status abrufen. Die Systemadministration kann Anträge ablehnen oder in einer Transaktion genehmigen und dabei die verifizierte Einrichtung und Mitgliedschaft anlegen.
+- Die Migration lief auf der isolierten Testdatenbank und auf der Vorschau. Typecheck, ESLint, Next-Build und sechs Vitest-Tests bestanden. Der Audit meldete keine bekannten Schwachstellen. Der Browser-Test mit zwei Schulmandanten bestätigte Anlegen, Mitgliederverwaltung, schulinterne Gruppen, die Sperre für fremde Schulen, den Zugriffsentzug sowie Partnerantrag und Freigabe. Die öffentlichen Einstiegspunkte und der Anmeldeschutz waren nach Deployment erreichbar.
+
+### Inhalte der öffentlichen Seiten
+
+- Öffentliche Infoseiten, Hilfe, Neuigkeiten, Hinweise zur Nutzung und Changelog wurden mit den derzeit verfügbaren Funktionen ergänzt. Die Kontaktseite verweist auf die Bereiche in BenConnect. Datenschutzinhalte beschreiben bestätigte Verarbeitungsvorgänge. Freigegebene Betreiberangaben und abschließende Rechtstexte stehen aus.
+- Typecheck, ESLint, Build und sechs Vitest-Tests bestanden. Der Abhängigkeitsaudit meldete keine bekannten Schwachstellen. Die mobile axe-Prüfung auf neun öffentlichen Seiten meldete keine automatisiert erkannten Verstöße und keinen horizontalen Überlauf.
+
+### Schulkonten · 29. November 2026
+
+- Schuladmins können ein unbestätigtes Konto für die eigene Schule vorbereiten. Die Person fordert den E-Mail-Code auf der Registrierungsseite an und setzt selbst ein Passwort. Ein neues Schulkonto erhält ausschließlich die Mitgliedsrolle. Vorhandene bestätigte Konten lassen sich über die Mitgliederverwaltung zuordnen.
+- Der isolierte Browser-Test bestätigte das Anlegen durch einen Schuladmin, die ausstehende E-Mail-Bestätigung, den Code per Test-SMTP, das Passwortsetzen und die Anmeldung mit Schulmitgliedschaft. Typecheck, ESLint, Build und sechs Vitest-Tests bestanden. Der Paketaudit meldete keine bekannten Schwachstellen. Die öffentliche Registrierungsseite wurde nach Deployment geprüft.
+
+### Klassen und Lehrkraftrolle · 29. November 2026
+
+- Schuladmins können bestätigte Schulmitglieder als Lehrkräfte einsetzen und Klassen an andere Lehrkräfte derselben Schule übertragen. Lehrkräfte verwalten ihre eigenen Klassen. Sie können Schulmitglieder zuordnen und neue Konten vorbereiten, die bei E-Mail-Bestätigung und Passwortsetzung automatisch zur Klasse gehören. Klassenmitglieder sehen ihre Klassen ohne Zugriff auf die Mitgliederliste.
+- Die Migration lief in der isolierten Datenbank und in der Vorschau. Der Browser-Test bestätigte Rollenvergabe, Klassenerstellung, die Sperre eines Schreibzugriffs auf eine fremde Klasse, E-Mail-Bestätigung und die Schüleransicht. Ein Datenbanktest bestätigte die Mandantengrenze für Klassenzuordnungen. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Abhängigkeitsaudit meldete keine bekannten Schwachstellen. Der öffentliche Anmeldeschutz wurde nach Deployment geprüft.
+
+### Schulanträge · 29. November 2026
+
+- Verifizierte Konten können einen Schulbereich beantragen und ihren Status sehen. Nach einer Ablehnung ist eine erneute Einreichung möglich. Die Administration genehmigt Anträge und legt dabei Schule und Schuladmin-Zuordnung gemeinsam an.
+- Die Migration lief in der isolierten Datenbank und in der Vorschau. Der isolierte Browser-Test bestätigte Antragsstellung, Zugriffsschutz, Ablehnung, erneute Einreichung und Genehmigung mit Zugriff auf die Schulverwaltung. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Abhängigkeitsaudit meldete keine bekannten Schwachstellen. Der öffentliche Einstieg und Anmeldeschutz wurden nach Deployment geprüft.
+
+### Reservierungsformular · 29. November 2026
+
+- Das Formular berechnet das Ende aus Beginn und Dauer in Berliner Zeit. Zu kurze Zeitfenster werden in der Raumsuche ausgeblendet und können nicht neu freigegeben werden. Die serverseitigen Buchungsregeln bleiben aktiv.
+- Der isolierte Browser-Test bestätigte einen Tageswechsel und die korrekten gespeicherten Buchungszeiten. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Audit meldete keine bekannten Schwachstellen.
+
+### Auswahl von Buchungszeitfenstern
+
+- Das Reservierungsformular bietet ein Dropdown mit freigegebenen Zeitfenstern. Bei der Auswahl werden Beginn und passende Dauer vorausgefüllt. Beginn und Ende werden beim Absenden gegen das ausgewählte Fenster geprüft.
+- Der isolierte Browser-Test bestätigte den Wechsel zwischen zwei Fenstern, die automatisch angepasste Dauer und die gespeicherte Buchung über Mitternacht. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Audit meldete keine bekannten Schwachstellen.
+
+### Eindeutige Uhrzeiten bei der Buchung
+
+- Das Reservierungsformular zeigt die Startzeit im 24-Stunden-Format und zeigt Beginn und Ende vor dem Absenden in Berliner Zeit. Der isolierte Browser-Test bestätigte die Anzeige von 00:20 Uhr und die gespeicherte Buchung von 12:20 bis 14:20 Uhr. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Audit meldete keine bekannten Schwachstellen.
+
+### Namen ändern · 29. November 2026
+
+- Konten können den eigenen Anzeigenamen in den Einstellungen ändern. Raumpartner können Räume ihrer Einrichtung umbenennen. Die Systemverwaltung bietet Anzeigename, Schulname, Klassenname, Raumname und den Namen der Raumpartnereinrichtung zur Bearbeitung an. Gruppen, Schulen und Klassen verwenden weiterhin ihre rollenbezogenen Bearbeitungsfunktionen.
+- Der isolierte Browser-Test bestätigte Anzeigenamen, Raumname, Sichtbarkeit des neuen Namens in der Raumsuche, abgewiesenen Fremdzugriff und den Einrichtungsnamen. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Paketaudit meldete keine bekannten Schwachstellen.
+
+### Hauptnavigation
+
+- Die obere Navigation verwendet beschriftete Buttons mit Icons, einem sichtbaren aktiven Zustand und einer hervorgehobenen Kontoaktion. Der Browser-Test auf der öffentlichen Domain bestätigte Navigation, Touch-Zielgrößen und die Darstellung ohne horizontalen Überlauf bei 320, 390 und 1280 Pixeln in hellem und dunklem Farbschema. Der automatisierte axe-Test im Header meldete keine Verstöße. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Paketaudit meldete keine bekannten Schwachstellen.
+
+### Öffentliche Partnerprofile
+
+- Die Verwaltung kann Partnerprofile mit Name, Kurzbeschreibung, HTTPS-Website und optionalem Logo anlegen, bearbeiten, veröffentlichen und ausblenden. Uploads werden auf PNG, JPEG oder WebP sowie Dateigröße und Pixelzahl geprüft und ohne Originalmetadaten als WebP gespeichert. Ausgeblendete Profile und Logos bleiben vor öffentlichem Zugriff geschützt.
+- Die Migration lief in der isolierten Datenbank und der Vorschau. Der isolierte Browser-Test bestätigte Adminschutz, Abweisung einer ungültigen Datei, Upload, Veröffentlichung und erneutes Ausblenden. Typecheck, ESLint, Build, sieben Vitest-Tests und nginx-Konfigurationsprüfung bestanden. Der Abhängigkeitsaudit meldete keine bekannten Schwachstellen. Die öffentliche Partnerseite und der Anmeldeschutz wurden nach Deployment geprüft.
+
+### Reihenfolge der Partnerprofile
+
+- Partnerprofile werden in der Verwaltung und öffentlich nach der einstellbaren Reihenfolge angezeigt. Bei gleicher Zahl entscheidet der Name. Die Migration lief in der isolierten Testdatenbank und der Vorschau.
+- Der isolierte Browser-Test bestätigte die Änderung der öffentlichen Reihenfolge über die Verwaltung. Typecheck, ESLint, Build und sieben Vitest-Tests bestanden. Der Paketaudit meldete keine bekannten Schwachstellen. Die öffentliche Partnerseite lieferte nach Deployment HTTP 200.
+
+### KI-Schnittstelle für Website-Entwürfe · 10. Dezember 2026
+
+- Jedes verifizierte Konto kann sich über die API selbst als Tutor registrieren und startet mit 0 Punkten. Ein erfolgreicher HTML-Entwurf kostet einen Punkt. BenConnect erstattet den Punkt bei einem Modellfehler und gibt bei der nächsten Generierung abgelaufene Reservierungen frei.
+- Die SQL-Migrationen wurden in einer isolierten PostgreSQL-Datenbank angewendet. Die Aktualisierung auf 0 Startpunkte hat ein bestehendes Testguthaben unverändert übernommen. Typecheck, ESLint, Produktionsbuild und alle 10 Vitest-Tests einschließlich Datenbanktests bestanden. Die Tests bestätigten Selbstregistrierung, 0 Startpunkte auch bei paralleler Registrierung, Sperre des Modellaufrufs bei leerem Guthaben, Sitzungs- und Origin-Prüfung, Kontotrennung, einmalige Abbuchung und Rückerstattung. Der HTTPS-Modelldienst wurde simuliert.
+- Der Schemaabgleich meldete ausschließlich drei bestehende Fremdschlüsselabweichungen in `Room` und `RoomBooking`. Der vollständige Abhängigkeitsaudit meldete vier Befunde, davon drei im Produktionsbaum zu `cross-spawn` (ein kritischer, zwei hohe) und einen niedrigen Befund zu `minimatch` im Entwicklungsbaum.
+
+### Nächster überprüfbarer Meilenstein
+
+Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` abschließen.
+
+### Sprachwechsel · 11. Dezember 2026
+
+- Der Globus rechts oben wechselt zwischen Deutsch und Englisch und speichert die Auswahl im Browser. Übersetzt sind die öffentliche Navigation, Startseite, Infoseiten, Kontoformulare und die Dashboard-Übersicht. Detailseiten in den geschützten Bereichen und E-Mails verwenden weiterhin Deutsch.
+- Typecheck, ESLint, Build und zehn Tests nach Migration der isolierten Testdatenbank bestanden. Der Browser-Test bestätigte den Wechsel in beide Richtungen, die englische Anmeldemaske und das Wiederherstellen der Sprache nach Neuladen. Derselbe Test bestand auf der öffentlichen Domain.
+- Der Abhängigkeitsaudit meldete vier Befunde, darunter einen kritischen. Für die Veröffentlichung wurde ein separater Build ohne die noch nicht bereitgestellte Tutor-API erstellt.
+
+### Dashboard-Navigation
+
+- Seitenleiste und Schnellzugriffe in der Dashboard-Übersicht verwenden Buttons mit Icons. Der aktuelle Bereich ist in der Seitenleiste markiert.
+- Der isolierte Browser-Test bestätigte Navigation und Zielgrößen auf Mobilgerät und Desktop. Typecheck, ESLint, Build und zehn Tests bestanden. Der Abhängigkeitsaudit meldete vier Befunde, darunter einen kritischen.
+
+### Sprache der E-Mails
+
+- Bestätigungscodes, Bestätigungslinks und Passwort-Reset-Mails verwenden die Sprache der Website beim Anfordern. Buchungsbestätigungen speichern die Sprache beim Buchen in der Versandwarteschlange. Ältere Einträge erhalten Deutsch als Standard.
+- Typecheck, ESLint, Build und zehn Tests bestanden. Das isolierte SMTP-Postfach bestätigte englischen Bestätigungscode, Buchungsbestätigung und Passwort-Reset. Die Migration lief in der Testdatenbank und auf der Vorschau. Webdienst und Buchungsmail-Worker liefen nach dem Neustart. Der Paketaudit meldete vier Befunde, darunter einen kritischen.
+
+### Englische Dashboard- und Raumportal-Seiten
+
+- Der Sprachschalter gilt für das Raumportal, Lerngruppen, Einstellungen, Kalender, Buchungen, Lernräume und „Meine Schulen“ einschließlich Schul- und Klassenverwaltung. Zeiten werden in der Zeitzone Europe/Berlin angezeigt.
+- Typecheck, ESLint, Produktionsbuild und alle zehn Tests mit isolierten Daten bestanden. Ein angemeldeter Browser-Test bestätigte die Dashboard-Seiten, eine englische Testbuchung, den englischen Kalenderexport, das Raumportal und den Rückwechsel zu Deutsch.
+- Der Abhängigkeitsaudit meldete einen kritischen, zwei hohe und einen niedrigen Befund. Der veröffentlichte Build wurde lokal über den Bereitschaftsendpunkt geprüft. Die öffentliche Startseite lieferte nach der Veröffentlichung die englische Fassung.
+
+### Dart-Migration der aktiven Next.js-Seite · 13. Dezember 2026
+
+- Die aktive Next.js-Seite unter `benconnect.cyou` bleibt online. Der versehentliche Wechsel auf die ältere Flutter-Anwendung wurde zurückgenommen; deren Docker-Stack ist gestoppt. Das GitHub-Repository `benconnect-cyou/benconnect` bleibt auf seinem ursprünglichen Hauptstand.
+- Eine lokale Dart-Vorschau unter `apps/dart` rendert die Startseite mit den bestehenden Designregeln und öffentliche Informationsseiten mit den vorhandenen deutschen und englischen Texten. Der visuelle Vergleich der Startseite zeigte das gleiche Layout; Link- und Symbolabstände wurden angepasst. `dart analyze` meldete keine Probleme.
+- Der Docker-Build der Vorschau war erfolgreich. Der Container antwortete auf `/health` und `/features` mit HTTP 200; `/login` antwortet bewusst mit HTTP 503. Die Vorschau ist nur auf `127.0.0.1:18082` erreichbar.
+- Vor einer Umschaltung fehlen weiterhin die Portierung von Anmeldung und bestehenden Sitzungen, PostgreSQL-Zugriffen, Dashboard, Lerngruppen, Schulen, Raumpartnern, Buchungen, E-Mails und APIs. Dynamische Partnerprofile und die Datenbankstatusanzeige sind ebenfalls noch offen. Berechtigungen und Buchungsstatus müssen serverseitig unverändert geschützt bleiben. Die Umschaltung erfolgt erst nach isolierten Datenbank- und Browsertests der vollständigen Funktionen.
+
+### Dart-Portierung: Datenfunktionen und API · 13. Dezember 2026
+
+- Die lokale Dart-Anwendung verwendet das bestehende PostgreSQL-Schema und signierte Better-Auth-Sitzungen. Anmeldung, Registrierung mit E-Mail-Code, Passwort-Reset, Dashboard, Lerngruppen, Schulen und Klassen, Raumpartner, Buchungen, Kalenderexport, Administration und öffentliche Partnerprofile wurden in Dart ergänzt. Logos werden nach Größen- und Pixelprüfung als WebP gespeichert. Ein separater Dart-Worker verarbeitet Buchungsmails mit Lease und Wiederholversuch.
+- Die isolierte PostgreSQL-Datenbank enthält ausschließlich synthetische Konten und Buchungen. Geprüft wurden bestehende Sitzungen, Passwortprüfung und -wechsel, Registrierung und Reset über ein lokales SMTP-Postfach, Rollen- und Mandantengrenzen, Buchung und Storno, idempotente API-Buchung, Admin-Anträge, Partnerprofil und Logo, Buchungsmail sowie Tutorregistrierung mit null Punkten und Rückerstattung bei Modellfehler.
+- `dart analyze` meldete keine Probleme. Der Dart-Docker-Build kompilierte Webserver und Worker; die lokale Vorschau antwortete auf `/` und `/health` mit HTTP 200. Der Next.js-Bestand bestand Typecheck, ESLint, vier Vitest-Tests und Produktionsbuild. `pnpm audit --prod --audit-level high` meldete drei bekannte `cross-spawn`-Befunde im bestehenden Node-Abhängigkeitsbaum (ein kritischer, zwei hohe). Die öffentliche Domain antwortete weiter mit HTTP 200 und läuft weiterhin auf Next.js.
+- Die Dart-Umstellung ist noch nicht produktiv freigegeben. Der Website-KI-Pfad wurde nur mit leerem Guthaben und fehlgeschlagenem Modellaufruf geprüft; ein erfolgreicher HTTPS-Modellaufruf sowie vollständige Browser-, Sicherheits- und Lastprüfungen stehen aus. Die Docker-Vorschau hat absichtlich keine produktiven Zugangsdaten. Das GitHub-Repository bleibt unverändert.
+
+### Dart-Umschaltung der aktiven Website · 13. Dezember 2026
+
+- Der Dart-Webserver läuft als Docker-Container `benconnect-dart-web` auf `127.0.0.1:31900`; nginx leitet `benconnect.cyou` dorthin. Ein zweiter Docker-Container `benconnect-dart-booking-mail` verarbeitet die Buchungsmails. Der bisherige Next.js-Webdienst bleibt auf `127.0.0.1:3001` als Rückfalloption gestartet; sein Mailworker wurde gestoppt und für den Systemstart deaktiviert. Die vorherige nginx-Konfiguration wurde unter `/etc/nginx/sites-available/benconnect-preview.before-dart-20261213` gesichert. Das GitHub-Repository wurde nicht verändert.
+- Der Docker-Build kompilierte Webserver und Worker. Der Testcontainer mit der vorhandenen PostgreSQL-Instanz meldete `/api/health` bereit und lieferte die Partnerseite mit HTTP 200. Die öffentliche Domain lieferte nach der Umschaltung Startseite, Partnerseite, Login und Registrierung mit HTTP 200; geschützte Seiten leiteten ohne Sitzung zum Login weiter. Browserprüfungen bei 390 und 1280 Pixeln bestätigten Startseite, Funktionen, Partner, Login und Registrierung ohne horizontalen Überlauf oder JavaScript-Fehler. `/api/health` blieb über nginx öffentlich gesperrt.
+- Die isolierte Testdatenbank bestätigte zusätzlich API-Buchung und Wiederholung mit gleicher Kennung, Stornierung, Tutorregistrierung, Sperre bei leerem Guthaben und Rückerstattung nach simuliertem Modellfehler. Ein erfolgreicher externer Website-KI-Aufruf war mangels konfiguriertem Modell nicht prüfbar; der Endpunkt liefert in dieser Konfiguration `model_unavailable`.
+
+### Repository-Übernahme und Abhängigkeitsprüfung · 13. Dezember 2026
+
+- Der Quellstand der aktiven Dart-Website und der bisherige Next.js-Rückfallstand wurden für den Hauptbranch vorbereitet. Die getrennte, ältere Python-/Flutter-Anwendung im GitHub-Repository wird durch diesen Stand ersetzt; ihre Git-Historie bleibt erhalten.
+- `cross-spawn` wurde über pnpm auf 7.1.2 und `effect` auf 3.22.6 angehoben. Der Produktions-Abhängigkeitsaudit meldete danach keine bekannten Schwachstellen. Typecheck, ESLint, vier Vitest-Tests, Next.js-Produktionsbuild und Dart-Analyse bestanden auf dem vorbereiteten Stand.

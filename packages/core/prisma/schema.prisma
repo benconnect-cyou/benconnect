@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  isAdmin       Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  groups        GroupMember[]
+  bookings      RoomBooking[]
+  partners      ProviderMember[]
+  schools       SchoolMember[]
+  partnerApplication PartnerApplication?
+  schoolApplication SchoolApplication?
+  tutorWallet TutorWallet?
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model LearningGroup {
+  id          String        @id @default(uuid())
+  name        String
+  description String
+  subject     String
+  capacity    Int
+  createdAt   DateTime      @default(now())
+  members     GroupMember[]
+  schoolId    String?
+  school      School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt, id])
+  @@index([schoolId, createdAt, id])
+}
+
+model GroupMember {
+  groupId String
+  userId  String
+  owner   Boolean @default(false)
+  group   LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model RoomProvider {
+  id         String @id @default(uuid())
+  name       String
+  verified   Boolean @default(false)
+  rooms      Room[]
+  members    ProviderMember[]
+}
+
+model ProviderMember {
+  providerId String
+  userId     String
+  provider   RoomProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([providerId, userId])
+  @@index([userId])
+}
+
+model Room {
+  id           String @id @default(uuid())
+  providerId   String
+  provider     RoomProvider @relation(fields: [providerId], references: [id])
+  name         String
+  location     String
+  capacity     Int
+  access       String
+  active       Boolean @default(false)
+  bookings     RoomBooking[]
+  availability RoomAvailability[]
+  @@index([providerId])
+}
+
+enum BookingStatus {
+  DRAFT
+  APPROVAL_REQUIRED
+  REQUESTED
+  HELD
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+  FAILED
+}
+
+model RoomBooking {
+  id             String @id @default(uuid())
+  number         String @unique @default(uuid())
+  userId         String
+  user           User @relation(fields: [userId], references: [id])
+  roomId         String
+  room           Room @relation(fields: [roomId], references: [id])
+  requestKey     String
+  start          DateTime @db.Timestamptz(3)
+  end            DateTime @db.Timestamptz(3)
+  attendees      Int
+  status         BookingStatus @default(CONFIRMED)
+  createdAt      DateTime @default(now())
+  roomName       String
+  providerName   String
+  location       String
+  access         String
+  event          CalendarEvent?
+  outbox         BookingMail?
+  @@unique([userId, requestKey])
+  @@index([roomId, start])
+}
+
+model CalendarEvent {
+  id        String @id @default(uuid())
+  bookingId String @unique
+  booking   RoomBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model BookingMail {
+  language   String @default("de")
+  bookingId  String @id
+  booking    RoomBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  dueAt      DateTime @default(now())
+  sentAt     DateTime?
+  attempts   Int @default(0)
+  leaseToken String?
+  @@index([sentAt, dueAt])
+}
+
+model RoomAvailability {
+  id     String @id @default(uuid())
+  roomId String
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  start  DateTime @db.Timestamptz(3)
+  end    DateTime @db.Timestamptz(3)
+  @@index([roomId, start])
+}
+
+enum SchoolRole {
+  ADMIN
+  MEMBER
+  TEACHER
+}
+
+model School {
+  id      String @id @default(uuid())
+  name    String
+  members SchoolMember[]
+  groups  LearningGroup[]
+  classes SchoolClass[]
+}
+
+model SchoolMember {
+  schoolId String
+  userId   String
+  role     SchoolRole @default(MEMBER)
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teaching SchoolClass[] @relation("ClassTeacher")
+  classes  SchoolClassMember[]
+
+  @@id([schoolId, userId])
+  @@index([userId])
+}
+
+enum PartnerApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model PartnerApplication {
+  id           String @id @default(uuid())
+  userId       String @unique
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization String
+  description  String
+  status       PartnerApplicationStatus @default(PENDING)
+  submittedAt  DateTime @default(now())
+  reviewedAt   DateTime?
+
+  @@index([status, submittedAt])
+}
+
+model SchoolClass {
+  id        String @id @default(uuid())
+  schoolId  String
+  teacherId String
+  name      String
+  school    School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacher   SchoolMember @relation("ClassTeacher", fields: [schoolId, teacherId], references: [schoolId, userId], onDelete: Restrict)
+  members   SchoolClassMember[]
+
+  @@unique([schoolId, id])
+  @@index([schoolId, teacherId])
+}
+
+model SchoolClassMember {
+  schoolId String
+  classId  String
+  userId   String
+  classroom SchoolClass @relation(fields: [schoolId, classId], references: [schoolId, id], onDelete: Cascade)
+  member    SchoolMember @relation(fields: [schoolId, userId], references: [schoolId, userId], onDelete: Cascade)
+
+  @@id([schoolId, classId, userId])
+  @@index([schoolId, userId])
+}
+
+enum SchoolApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model SchoolApplication {
+  id          String @id @default(uuid())
+  userId      String @unique
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  location    String
+  description String
+  status      SchoolApplicationStatus @default(PENDING)
+  submittedAt DateTime @default(now())
+  reviewedAt  DateTime?
+
+  @@index([status, submittedAt])
+}
+
+model PartnerProfile {
+  id          String @id @default(uuid())
+  name        String
+  description String
+  website     String?
+  published   Boolean @default(false)
+  sortOrder   Int @default(1000)
+  logo        PartnerLogo?
+
+  @@index([published, sortOrder, name])
+}
+
+model PartnerLogo {
+  partnerId String @id
+  data      Bytes
+  partner   PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+}
+
+model TutorWallet {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points Int    @default(0)
+  runs   WebsiteGeneration[]
+}
+
+enum WebsiteGenerationStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model WebsiteGeneration {
+  userId      String
+  requestKey  String                   @db.Uuid
+  promptHash  String
+  status      WebsiteGenerationStatus  @default(RUNNING)
+  expiresAt   DateTime
+  html        String?
+  wallet      TutorWallet              @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, requestKey])
+  @@index([userId, status, expiresAt])
+}
