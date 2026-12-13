@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DATABASE_URL: postgresql://benconnect:ci-only@localhost:5432/benconnect
       APP_ORIGIN: http://localhost:3000

@@ -202,3 +202,7 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 
 - Der Quellstand der aktiven Dart-Website und der bisherige Next.js-Rückfallstand wurden für den Hauptbranch vorbereitet. Die getrennte, ältere Python-/Flutter-Anwendung im GitHub-Repository wird durch diesen Stand ersetzt; ihre Git-Historie bleibt erhalten.
 - `cross-spawn` wurde über pnpm auf 7.1.2 und `effect` auf 3.22.6 angehoben. Der Produktions-Abhängigkeitsaudit meldete danach keine bekannten Schwachstellen. Typecheck, ESLint, vier Vitest-Tests, Next.js-Produktionsbuild und Dart-Analyse bestanden auf dem vorbereiteten Stand.
+
+### CI-Runner nach Repository-Push · 13. Dezember 2026
+
+- Der erste GitHub-CI-Lauf bestand Installation, Typecheck, Lint, Datenbankmigration, Datenbanktests und Build. Der Browser-Schritt scheiterte ausschließlich daran, dass `ubuntu-latest` auf Ubuntu 26.04 lief, das Playwright 1.58.2 nicht unterstützt. Der Workflow ist deshalb auf das von Playwright unterstützte Ubuntu 24.04 festgelegt.
