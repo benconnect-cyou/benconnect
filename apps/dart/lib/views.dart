@@ -76,8 +76,6 @@ String dashboardPage(UserAccount user, List<Map<String, dynamic>> groups,
     ${user.isAdmin ? '<a href="/admin" class="button secondary dashboard-shortcut">${en ? 'Open administration' : 'Verwaltung öffnen'}</a>' : ''}
     <section class="card stack"><h2>${en ? 'My study groups' : 'Meine Lerngruppen'}</h2>$groupItems<a class="button dashboard-shortcut" href="/dashboard/groups">${en ? 'Browse study groups' : 'Lerngruppen ansehen'}</a></section>
     <section class="card stack"><h2>${en ? 'Upcoming bookings' : 'Anstehende Reservierungen'}</h2>$bookingItems<a class="button dashboard-shortcut" href="/dashboard/bookings">${en ? 'View my bookings' : 'Meine Buchungen ansehen'}</a></section>
-    <nav class="cluster"><a href="/dashboard/rooms">${en ? 'Study rooms' : 'Lernräume'}</a><a href="/dashboard/calendar">${en ? 'Calendar' : 'Kalender'}</a><a href="/dashboard/schools">${en ? 'My schools' : 'Meine Schulen'}</a><a href="/dashboard/settings">${en ? 'Settings' : 'Einstellungen'}</a></nav>
-    <form method="post" action="/logout"><button class="secondary">${en ? 'Sign out' : 'Abmelden'}</button></form>
   </div>''';
 }
 

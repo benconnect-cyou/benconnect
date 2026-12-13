@@ -33,6 +33,29 @@ final users = icon('<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle
 final calendar = icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>');
 final globe = icon('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>');
 
+String dashboardShell(String path, bool en, String body) {
+  final destinations = <(String, String, String, String)>[
+    ('/dashboard', 'Übersicht', 'Overview', icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')),
+    ('/dashboard/groups', 'Lerngruppen', 'Study groups', users),
+    ('/dashboard/schools', 'Meine Schulen', 'My schools', cap),
+    ('/dashboard/rooms', 'Lernräume', 'Study rooms', pin),
+    ('/dashboard/bookings', 'Meine Buchungen', 'My bookings', icon('<path d="M8 3h8M8 7h8M6 3H4v18h16V3h-2M8 12h8M8 16h8"/>')),
+    ('/dashboard/calendar', 'Kalender', 'Calendar', calendar),
+    ('/dashboard/settings', 'Einstellungen', 'Settings', icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2 2-.06-.06A1.7 1.7 0 0 0 15.9 18.5a1.7 1.7 0 0 0-1.6 1.5V21h-2.8v-1a1.7 1.7 0 0 0-1.6-1.5 1.7 1.7 0 0 0-1.84.37L8 18.93l-2-2 .06-.06A1.7 1.7 0 0 0 6.4 15a1.7 1.7 0 0 0-1.5-1.6H4v-2.8h.9A1.7 1.7 0 0 0 6.4 9a1.7 1.7 0 0 0-.34-1.87L6 7.07l2-2 .06.06A1.7 1.7 0 0 0 9.9 5.5 1.7 1.7 0 0 0 11.5 4V3h2.8v1a1.7 1.7 0 0 0 1.6 1.5 1.7 1.7 0 0 0 1.84-.37l.06-.06 2 2-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.5 1.6h.1v2.8h-.1a1.7 1.7 0 0 0-1.5 1.6Z"/>')),
+    ('/provider/apply', 'Raumpartner werden', 'Become a room provider', icon('<path d="M2 12 7 7l4 4 2-2 4 4 5-5M2 17l5-5 4 4 2-2 4 4 5-5"/>')),
+    ('/help', 'Hilfe', 'Help', icon('<circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.9-1.6 1.2-1.6 2.6M12 17h.01"/>')),
+  ];
+  final links = destinations.map((item) {
+    final active = path == item.$1 || (item.$1 != '/dashboard' && path.startsWith('${item.$1}/'));
+    return '<a href="${item.$1}"${active ? ' aria-current="page"' : ''}>${item.$4}${escape(en ? item.$3 : item.$2)}</a>';
+  }).join();
+  return '''<div class="shell"><details open class="card"><summary>Dashboard</summary>
+    <nav aria-label="${en ? 'Dashboard navigation' : 'Dashboard-Navigation'}" class="stack">$links
+      <form method="post" action="/logout"><button type="submit" class="secondary">${en ? 'Sign out' : 'Abmelden'}</button></form>
+    </nav>
+  </details><div>$body</div></div>''';
+}
+
 String home(bool en) => '''
 <section class="stack hero">
   <div class="stack">
@@ -71,7 +94,9 @@ RenderedPage renderPage(String path, bool en, Content content, {String? bodyOver
   final status = statusOverride ?? (protected ? 503 : key.isEmpty || page != null ? 200 : 404);
   final title = titleOverride ?? (protected ? (en ? 'Feature being migrated' : 'Funktion wird migriert') : key.isEmpty ? (en ? 'Learn together. Achieve more.' : 'Gemeinsam lernen. Mehr erreichen.') : page == null ? (en ? 'Page not found' : 'Seite nicht gefunden') : page[0] as String);
   final description = protected ? (en ? 'This feature is not available in the Dart preview yet.' : 'Diese Funktion ist in der Dart-Vorschau noch nicht verfügbar.') : page == null ? '' : page[1] as String;
-  final body = bodyOverride ?? (key.isEmpty ? home(en) : publicBody(key, en, content, title, description));
+  final pageBody = bodyOverride ?? (key.isEmpty ? home(en) : publicBody(key, en, content, title, description));
+  final body = signedIn && (key == 'dashboard' || key.startsWith('dashboard/'))
+    ? dashboardShell(path, en, pageBody) : pageBody;
   final nav = <(String, String, String)>[
     ('/features', en ? 'Features' : 'Funktionen', layers),
     ('/schools', en ? 'Schools' : 'Schulen', cap),
