@@ -243,7 +243,7 @@ class UserProfile {
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
-      userId: json['user_id'] as int,
+      userId: json['user_id']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
       role: json['role']?.toString() ?? 'user',
       school: json['school']?.toString() ?? '',
@@ -270,7 +270,7 @@ class UserProfile {
     );
   }
 
-  final int userId;
+  final String userId;
   final String username;
   final String role;
   final String school;
@@ -1533,7 +1533,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String? subject;
   String? subjectLabel;
   String? error;
-  int since = 0;
+  String since = '';
   Timer? timer;
   final input = TextEditingController();
 
@@ -1914,7 +1914,7 @@ class _ChatScreenState extends State<ChatScreen> {
         subject = room['subject'].toString();
         subjectLabel = room['label'].toString();
         messages = const [];
-        since = 0;
+        since = '';
         error = null;
       });
       await _loadMessages();
@@ -1959,7 +1959,7 @@ class _ChatScreenState extends State<ChatScreen> {
       subjectLabel = null;
       messages = const [];
       appointment = null;
-      since = 0;
+      since = '';
     });
     if (leaving != null) {
       try {
@@ -1981,8 +1981,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() {
         messages = [...messages, ...next];
         for (final item in next) {
-          final id = (item as Map<String, dynamic>)['id'] as int;
-          if (id > since) since = id;
+          since = (item as Map<String, dynamic>)['id']?.toString() ?? since;
         }
         if (!silent) error = null;
       });
@@ -1990,7 +1989,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (ex is ApiException && ex.code == 'appointment_ended') {
         setState(() {
           messages = const [];
-          since = 0;
+          since = '';
           if (!silent) error = friendlyError(context, ex);
         });
       } else if (!silent) {
@@ -2054,7 +2053,7 @@ class _ChatScreenState extends State<ChatScreen> {
         appointment = data;
         if (data['ended'] == true) {
           messages = const [];
-          since = 0;
+          since = '';
         }
         if (!silent) error = null;
       });
@@ -2143,7 +2142,7 @@ class _ChatScreenState extends State<ChatScreen> {
       });
       setState(() {
         messages = const [];
-        since = 0;
+        since = '';
       });
       await _loadAppointment();
     } catch (ex) {

@@ -1,12 +1,13 @@
 # lerngruppen finder
 
-**Statische Webseiten** (HTML/CSS/JS) im Ordner `flutter_app/docs/` — Start, Login, Registrierung,
-Dashboard, Chat, Admin, Laden, Datenschutz/Impressum. Damit Konten und Passwörter sicher bleiben,
-läuft dazu ein **Python-Server** (`app.py`), der die Seiten ausliefert und Formulare, Session und
-Datenbank übernimmt — Frontend und API laufen als **ein Prozess auf einem Origin**.
+Die Weboberfläche wird aus `flutter_app/lib/main.dart` mit Flutter Web gebaut und
+unter `/app/` ausgeliefert. `/` leitet dorthin weiter. Der bestehende Python-Server
+(`app.py`) stellt weiterhin die API bereit; eine vollständige Dart-Servermigration
+ist noch offen. Alte HTML-Seiten unter `flutter_app/docs/` bleiben über ihre direkten
+Pfade erreichbar.
 
-Live im Einsatz unter **benconnect.cyou**, gehostet auf **Render** (siehe [`DEPLOYMENT.md`](DEPLOYMENT.md)
-für Domain-/Deploy-Details). Datenbank ist **MongoDB Atlas**; ohne erreichbares `MONGODB_URI` läuft der
+Live unter **benconnect.cyou** über Docker und nginx (siehe [`DEPLOYMENT.md`](DEPLOYMENT.md)).
+Die neue Instanz verwendet eine persistente MongoDB im Docker-Volume; ohne erreichbares `MONGODB_URI` läuft der
 Server lokal automatisch gegen einen In-Memory-Fallback-Store (siehe Abschnitt „Datenbank" unten) — so
 lässt sich der Server auch offline/lokal starten, ohne einen echten Atlas-Zugang zu brauchen.
 

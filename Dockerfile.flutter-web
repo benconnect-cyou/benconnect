@@ -12,11 +12,11 @@ RUN flutter pub get
 COPY flutter_app/lib ./lib
 COPY flutter_app/web ./web
 COPY flutter_app/docs/assets ./docs/assets
-RUN flutter build web --release --no-wasm-dry-run --base-href /app/
+RUN flutter build web --release --no-wasm-dry-run --no-web-resources-cdn --base-href /app/
 
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 WEB_CONCURRENCY=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 WEB_CONCURRENCY=1 FLUTTER_WEB_HOME=1
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./

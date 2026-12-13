@@ -153,15 +153,13 @@ def persist_android_login(response):
 
 # Ein Render-Service liefert Frontend (flutter_app/docs) und API unter
 # derselben Origin aus -> normalerweise same-origin, SameSite=Lax reicht.
-# SESSION_COOKIE_SECURE=1 (Render/Prod) erzwingt trotzdem Secure+SameSite=None,
-# das bleibt kompatibel falls doch mal cross-site zugegriffen wird (z. B.
-# SESSION_COOKIE_DOMAIN/FLASK_ALLOWED_ORIGINS lokal gesetzt). Lokal (COOKIE_SECURE
-# nicht gesetzt) bleibt es bei den Flask-Defaults (Lax, kein Secure), damit
-# http://localhost funktioniert.
+# SESSION_COOKIE_SECURE=1 erzwingt Secure+SameSite=Lax. Die Web-App und die
+# API laufen auf demselben Origin; native und getrennte lokale Clients nutzen
+# Bearer-Token. Lokal bleibt das Cookie ohne Secure fuer HTTP-Tests nutzbar.
 _cookie_secure = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in ("1", "true", "yes")
 if _cookie_secure:
     app.config.update(
-        SESSION_COOKIE_SAMESITE="None",
+        SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=True,
     )
     _cookie_domain = os.environ.get("SESSION_COOKIE_DOMAIN", "").strip()
@@ -1053,6 +1051,8 @@ def banned_message_for_user(db, user_id):
 
 @app.route("/")
 def home():
+    if os.environ.get('FLUTTER_WEB_HOME') == '1':
+        return redirect('/app/')
     if session.get("user_id"):
         return redirect("/dashboard.html")
     return send_from_directory(app.static_folder, "index.html")

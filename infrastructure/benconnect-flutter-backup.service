@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up BenConnect Flutter MongoDB
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/benconnect-flutter-backup

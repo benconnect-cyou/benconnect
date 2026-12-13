@@ -6,7 +6,7 @@ Der Flutter-Client kann für Android und als Web-App gebaut werden. Die produkti
 
 ```sh
 flutter pub get
-flutter build web --release --no-wasm-dry-run
+flutter build web --release --no-wasm-dry-run --no-web-resources-cdn
 ```
 
 Das Ergebnis liegt in `build/web/`. Bei einer lokalen Entwicklung mit dem Backend auf demselben Origin verwendet der Client die aktuelle Origin als API-Basis. Für einen anderen lokalen Backend-Port kann `--dart-define=API_BASE_URL=http://127.0.0.1:5000` verwendet werden.
@@ -20,7 +20,7 @@ docker build -f Dockerfile.flutter-web -t benconnect-flutter-web .
 docker run --rm -p 8080:8080 -e FLASK_SECRET_KEY=lokal-nur-zum-testen benconnect-flutter-web
 ```
 
-Die Flutter-Oberfläche liegt dann unter `http://127.0.0.1:8080/app/`; die bisherige Webseite bleibt unter `/` erreichbar. Ohne MongoDB-Verbindung verwendet der Server nur für lokale Tests seinen flüchtigen Fallback-Speicher. Der Vorschau-Container verwendet dafür standardmäßig einen Worker. Für persistente Daten müssen `MONGODB_URI`, `MONGODB_DB` und `MONGODB_REQUIRED=1` gesetzt werden; mit MongoDB kann `WEB_CONCURRENCY` erhöht werden.
+Die Startseite leitet im Docker-Image auf die Flutter-Oberfläche unter `/app/` weiter. Die bisherigen HTML-Routen bleiben direkt erreichbar. Ohne MongoDB-Verbindung verwendet der Server nur für lokale Tests seinen flüchtigen Fallback-Speicher. Der Vorschau-Container verwendet dafür standardmäßig einen Worker. Für persistente Daten müssen `MONGODB_URI`, `MONGODB_DB` und `MONGODB_REQUIRED=1` gesetzt werden; mit MongoDB kann `WEB_CONCURRENCY` erhöht werden.
 
 Bei gleichem Origin nutzt der Web-Client eine HttpOnly-Sitzung und speichert keinen API-Token im Browser-Speicher. Eine Entwicklung mit abweichender API-Origin nutzt weiterhin einen Bearer-Token und ist ausschließlich für lokale Tests vorgesehen.
 

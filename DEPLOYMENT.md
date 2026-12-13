@@ -1,5 +1,35 @@
 # Deployment Guide
 
+## Docker-Instanz auf dem BenConnect-Host
+
+`compose.flutter-web.yaml` baut Flutter Web und startet die API zusammen mit einer
+persistenten MongoDB. Die Anwendung hört nur auf `127.0.0.1:18080`; nginx leitet
+`benconnect.cyou` dorthin. Die Secrets liegen ausschließlich in
+`/etc/benconnect-flutter/stack.env` mit Dateirechten `0600`.
+
+```sh
+docker compose --env-file /etc/benconnect-flutter/stack.env \
+  -f compose.flutter-web.yaml up -d --build
+curl http://127.0.0.1:18080/healthz
+```
+
+`/healthz` muss `"db_backend":"mongodb"` melden. Die MongoDB hat keinen
+veröffentlichten Port; ihr Datenverzeichnis liegt im Docker-Volume
+`benconnect-flutter_mongo_data`. Profilbilder liegen im separaten Volume
+`benconnect-flutter_avatar_uploads`. Ein flüchtiger In-Memory-Datenbankbetrieb
+ist für diese Instanz mit `MONGODB_REQUIRED=1` deaktiviert.
+
+Der systemd-Timer `benconnect-flutter-backup.timer` sichert täglich MongoDB und
+Profilbilder nach `/var/backups/benconnect-flutter/` (nur für root zugänglich).
+Die Sicherungen bleiben sieben Tage auf dem Host.
+
+Für einen Rollback kann nginx wieder auf den bisherigen Next.js-Dienst unter
+`127.0.0.1:3001` zeigen. Dessen PostgreSQL-Daten und Dienst werden beim
+Umschalten nicht gelöscht. Die neuen Flutter-Konten liegen in MongoDB und
+erscheinen im alten Dienst nicht.
+
+## Frühere Render-Konfiguration
+
 ```
 benconnect.cyou, www.benconnect.cyou
     -> Render (single Docker service: gunicorn/Flask)
