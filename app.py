@@ -126,6 +126,7 @@ ZEUGNIS_ALLOWED_MEDIA = {
 ZEUGNIS_MAX_BYTES = 8 * 1024 * 1024
 ONBOARDING_MODEL = os.environ.get("ONBOARDING_MODEL", "gpt-4o")
 STATIC_DIR = Path(__file__).resolve().parent / "flutter_app" / "docs"
+FLUTTER_WEB_DIR = Path(__file__).resolve().parent / "flutter_app" / "build" / "web"
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-nur-lokal-bitte-aendern")
 # Persistent Android sessions survive WebView/process restarts. Regular browser
@@ -1055,6 +1056,21 @@ def home():
     if session.get("user_id"):
         return redirect("/dashboard.html")
     return send_from_directory(app.static_folder, "index.html")
+
+
+@app.route('/app')
+def flutter_web_redirect():
+    return redirect('/app/')
+
+
+@app.route('/app/')
+def flutter_web_home():
+    return send_from_directory(FLUTTER_WEB_DIR, 'index.html')
+
+
+@app.route('/app/<path:filename>')
+def flutter_web_assets(filename):
+    return send_from_directory(FLUTTER_WEB_DIR, filename)
 
 
 @app.route("/dashboard.html")
