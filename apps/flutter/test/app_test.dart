@@ -25,9 +25,11 @@ class DartBackendApi extends BenConnectApi {
     if (path == '/api/v1/auth/sign-in') {
       return {'user': {'name': 'Test'}};
     }
-    if (path == '/api/v1/auth/session') return {'user': {
-      'name': 'Test', 'email': 'valid@example.test', 'emailVerified': true,
-    }};
+    if (path == '/api/v1/auth/session') {
+      return {'user': {
+        'name': 'Test', 'email': 'valid@example.test', 'emailVerified': true,
+      }};
+    }
     throw const ApiException('not_found', 404);
   }
 }
