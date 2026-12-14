@@ -49,9 +49,10 @@ Für einen anderen Server: `--dart-define=BENCONNECT_API_URL=https://staging.exa
 Produktionsadressen müssen HTTPS verwenden; localhost ist für Entwicklung zugelassen.
 Es werden keine API-Schlüssel oder Datenbank-Zugangsdaten in der App gespeichert.
 
-Die App nutzt auf Next.js `/api/auth/sign-in/email`, `/api/auth/get-session` und
-`/api/auth/sign-out`; beim Dart-Webserver wechselt sie auf
+Die App erkennt den aktiven Dart-Webserver über `/health`. Dort nutzt sie
 `/api/v1/auth/sign-in`, `/api/v1/auth/session` und `/api/v1/auth/sign-out`.
+Auf dem Next.js-Rückfallserver nutzt sie `/api/auth/sign-in/email`,
+`/api/auth/get-session` und `/api/auth/sign-out`.
 Außerdem nutzt sie die in `docs/openapi.yaml` beschriebenen
 `/api/v1/rooms`, `/api/v1/bookings` und `/api/v1/groups`-Endpunkte.
 Sie sendet bei Schreibzugriffen die konfigurierte Origin. Der Backend-Server muss

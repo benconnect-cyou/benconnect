@@ -23,6 +23,17 @@ class BenConnectApi {
   final HttpClient _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   static const _cookieKey = 'benconnect.session';
   String? _cookie;
+  Future<bool>? _dartAuthProbe;
+
+  Future<bool> _usesDartAuth() => _dartAuthProbe ??= () async {
+    try {
+      final health = await request('GET', '/health');
+      return health is Map && health['runtime'] == 'dart';
+    } on ApiException catch (cause) {
+      if (cause.status == 404 || cause.status == 405) return false;
+      rethrow;
+    }
+  }();
 
   Future<void> restore() async {
     _cookie = await storage.read(key: _cookieKey);
@@ -96,15 +107,8 @@ class BenConnectApi {
   }
 
   Future<Map<String, dynamic>?> session() async {
-    dynamic data;
-    try {
-      data = await request('GET', '/api/auth/get-session');
-    } on ApiException catch (cause) {
-      if (cause.status != 404) {
-        rethrow;
-      }
-      data = await request('GET', '/api/v1/auth/session');
-    }
+    final data = await request('GET', await _usesDartAuth()
+        ? '/api/v1/auth/session' : '/api/auth/get-session');
     if (data is! Map || data['user'] is! Map) {
       return null;
     }
@@ -113,16 +117,9 @@ class BenConnectApi {
   }
 
   Future<Map<String, dynamic>> signIn(String email, String password) async {
-    try {
-      await request('POST', '/api/auth/sign-in/email',
-          body: {'email': email.trim(), 'password': password});
-    } on ApiException catch (cause) {
-      if (cause.status != 404) {
-        rethrow;
-      }
-      await request('POST', '/api/v1/auth/sign-in',
-          body: {'email': email.trim(), 'password': password});
-    }
+    await request('POST', await _usesDartAuth()
+        ? '/api/v1/auth/sign-in' : '/api/auth/sign-in/email',
+        body: {'email': email.trim(), 'password': password});
     final user = await session();
     if (user == null) {
       throw const ApiException('unauthenticated', 401);
@@ -132,14 +129,8 @@ class BenConnectApi {
 
   Future<void> signOut() async {
     try {
-      try {
-        await request('POST', '/api/auth/sign-out');
-      } on ApiException catch (cause) {
-        if (cause.status != 404) {
-          rethrow;
-        }
-        await request('POST', '/api/v1/auth/sign-out');
-      }
+      await request('POST', await _usesDartAuth()
+          ? '/api/v1/auth/sign-out' : '/api/auth/sign-out');
     } finally { await clearSession(); }
   }
 

@@ -214,6 +214,11 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Isolierte Browser- und HTTP-Tests mit synthetischem Konto bestätigten die Anmeldung mit einem vom bisherigen Node-Code erzeugten Argon2id-Hash, fehlgeschlagene Anmeldung, Rückleitung einschließlich Suchparametern, Abweisung externer Ziele, die Abmeldeseite, Sitzungswiderruf und HTTPS-Cookie-Attribute. `dart analyze` meldete keine Probleme; der Docker-Build kompilierte Webserver und Worker.
 - Nach der Live-Aktualisierung antworteten `/health` und die Login-Seite mit HTTP 200. Ohne Sitzung leitet `/logout` zur Login-Seite mit Abmeldebestätigung weiter; geschützte Unterseiten leiten mit erhaltenem Rückweg zum Login. Der neue Webcontainer läuft mit dem gebauten Image.
 
+### Flutter-Anmeldung an der aktiven Dart-Instanz · 14. Dezember 2026
+
+- Die Flutter-App erkennt den aktiven Dart-Webserver über dessen `/health`-Antwort und nutzt direkt `/api/v1/auth/*`. Auf dem Next.js-Rückfallserver bleiben die Better-Auth-Endpunkte aktiv. Der alte Dart-Endpunkt antwortete auf den bisherigen App-Loginversuch mit HTTP 405.
+- `flutter analyze` meldete keine Probleme, vier Flutter-Tests bestanden und `flutter build macos --debug` erstellte `BenConnect.app`. Eine Anmeldung in der gestarteten App wurde noch nicht geprüft.
+
 ## Flutter-App (Branch `feat/flutter-app`, 14.12.2026)
 
 - Native Flutter-Oberfläche und iOS-, macOS- und Android-Projekte unter `apps/flutter/` angelegt.

@@ -19,13 +19,33 @@ class DartBackendApi extends BenConnectApi {
   Future<dynamic> request(String method, String path,
       {Map<String, dynamic>? body, Map<String, String>? query}) async {
     paths.add(path);
+    if (path == '/health') {
+      return {'status': 'ok', 'runtime': 'dart'};
+    }
     if (path.startsWith('/api/auth/')) {
-      throw const ApiException('not_found', 404);
+      throw const ApiException('method_not_allowed', 405);
     }
     if (path == '/api/v1/auth/sign-in') {
       return {'user': {'name': 'Test'}};
     }
     if (path == '/api/v1/auth/session') {
+      return {'user': {
+        'name': 'Test', 'email': 'valid@example.test', 'emailVerified': true,
+      }};
+    }
+    throw const ApiException('not_found', 404);
+  }
+}
+
+class NextBackendApi extends BenConnectApi {
+  final paths = <String>[];
+  @override
+  Future<dynamic> request(String method, String path,
+      {Map<String, dynamic>? body, Map<String, String>? query}) async {
+    paths.add(path);
+    if (path == '/health') throw const ApiException('not_found', 404);
+    if (path == '/api/auth/sign-in/email') return {'ok': true};
+    if (path == '/api/auth/get-session') {
       return {'user': {
         'name': 'Test', 'email': 'valid@example.test', 'emailVerified': true,
       }};
@@ -52,13 +72,21 @@ void main() {
     expect(find.textContaining('invalid_credentials'), findsOneWidget);
   });
 
-  test('sign-in uses the Dart session endpoint when Better Auth is absent', () async {
+  test('sign-in selects the active Dart auth endpoints', () async {
     final api = DartBackendApi();
     final user = await api.signIn('valid@example.test', 'a-password');
     expect(user['name'], 'Test');
     expect(api.paths, [
-      '/api/auth/sign-in/email', '/api/v1/auth/sign-in',
-      '/api/auth/get-session', '/api/v1/auth/session',
+      '/health', '/api/v1/auth/sign-in', '/api/v1/auth/session',
+    ]);
+  });
+
+  test('sign-in keeps the Next.js auth endpoints for the fallback server', () async {
+    final api = NextBackendApi();
+    final user = await api.signIn('valid@example.test', 'a-password');
+    expect(user['name'], 'Test');
+    expect(api.paths, [
+      '/health', '/api/auth/sign-in/email', '/api/auth/get-session',
     ]);
   });
 }
