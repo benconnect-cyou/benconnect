@@ -32,6 +32,13 @@ Future<ApiResult> handleApi(HttpRequest request, DataStore store, UserAccount us
   final id = segments.length > 1 ? segments[1] : null;
   final action = segments.length > 2 ? segments[2] : null;
   if (request.method == 'GET') {
+    if (resource == 'groups' && id == null) {
+      final query = (request.uri.queryParameters['q'] ?? '').trim();
+      final groups = await store.groups(user.id, query.length > 80 ? query.substring(0, 80) : query);
+      return (status: 200, body: groups.map((group) => {
+        ...group, 'joined': group['owner'] != null,
+      }).toList());
+    }
     if (resource == 'website-ai' && id == 'balance' && action == null) {
       final result = await website.tutorBalance(store, user.id);
       return (status: result.status, body: result.body);
@@ -45,6 +52,34 @@ Future<ApiResult> handleApi(HttpRequest request, DataStore store, UserAccount us
       final result = await store.apiBookings(user.id, id);
       if (id != null) return result.isEmpty ? apiError('not_found', 404) : (status: 200, body: result.first);
       return (status: 200, body: result);
+    }
+  }
+  if (request.method == 'POST' && resource == 'groups') {
+    if (id == null && action == null) {
+      Object? payload;
+      try { payload = await boundedJson(request, 4096); }
+      catch (_) { return apiError('invalid_group', 422); }
+      if (payload is! Map<String, dynamic> || payload.length != 4 ||
+          payload['name'] is! String || payload['description'] is! String ||
+          payload['subject'] is! String || payload['capacity'] is! int) {
+        return apiError('invalid_group', 422);
+      }
+      final result = await store.createGroup(user.id, {
+        'name': payload['name'] as String,
+        'description': payload['description'] as String,
+        'subject': payload['subject'] as String,
+        'capacity': '${payload['capacity']}',
+      });
+      return result == 'created' ? (status: 201, body: {'created': true}) : apiError('invalid_group', 422);
+    }
+    if (id != null && validUuid(id) && (action == 'join' || action == 'leave')) {
+      final result = await store.changeMembership(user.id, id, action == 'join');
+      return switch (result) {
+        'join' || 'leave' => (status: 204, body: null),
+        'missing' => apiError('group_not_found', 404),
+        'full' || 'owner' => apiError(result, 409),
+        _ => apiError('invalid_group', 422),
+      };
     }
   }
   if (request.method == 'POST' && resource == 'website-ai' && action == null) {
