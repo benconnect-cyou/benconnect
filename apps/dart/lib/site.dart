@@ -95,7 +95,8 @@ RenderedPage renderPage(String path, bool en, Content content, {String? bodyOver
   final title = titleOverride ?? (protected ? (en ? 'Feature being migrated' : 'Funktion wird migriert') : key.isEmpty ? (en ? 'Learn together. Achieve more.' : 'Gemeinsam lernen. Mehr erreichen.') : page == null ? (en ? 'Page not found' : 'Seite nicht gefunden') : page[0] as String);
   final description = protected ? (en ? 'This feature is not available in the Dart preview yet.' : 'Diese Funktion ist in der Dart-Vorschau noch nicht verfügbar.') : page == null ? '' : page[1] as String;
   final pageBody = bodyOverride ?? (key.isEmpty ? home(en) : publicBody(key, en, content, title, description));
-  final body = signedIn && (key == 'dashboard' || key.startsWith('dashboard/'))
+  final body = signedIn && (key == 'dashboard' || key.startsWith('dashboard/') ||
+      key == 'provider/apply' || key == 'help')
     ? dashboardShell(path, en, pageBody) : pageBody;
   final nav = <(String, String, String)>[
     ('/features', en ? 'Features' : 'Funktionen', layers),
