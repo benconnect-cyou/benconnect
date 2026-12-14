@@ -28,23 +28,26 @@ class DataStore {
     return result.map((row) => row.toColumnMap()).toList();
   }
 
-  String? sessionToken(HttpRequest request) {
-    String? encoded;
+  Iterable<String> sessionTokens(HttpRequest request) sync* {
     for (final cookie in request.cookies) {
-      if (cookie.name == '__Secure-better-auth.session_token' || cookie.name == 'better-auth.session_token') {
+      if (cookie.name != '__Secure-better-auth.session_token' &&
+          cookie.name != 'better-auth.session_token') continue;
+      String encoded;
+      try {
         encoded = Uri.decodeComponent(cookie.value);
-        break;
+      } on ArgumentError {
+        continue;
       }
+      final dot = encoded.lastIndexOf('.');
+      if (dot < 1) continue;
+      final token = encoded.substring(0, dot);
+      final signature = encoded.substring(dot + 1);
+      final expected = base64.encode(Hmac(sha256, utf8.encode(authSecret)).convert(utf8.encode(token)).bytes);
+      if (_constantTimeEqual(signature, expected)) yield token;
     }
-    if (encoded == null) return null;
-    final dot = encoded.lastIndexOf('.');
-    if (dot < 1) return null;
-    final token = encoded.substring(0, dot);
-    final signature = encoded.substring(dot + 1);
-    final expected = base64.encode(Hmac(sha256, utf8.encode(authSecret)).convert(utf8.encode(token)).bytes);
-    if (!_constantTimeEqual(signature, expected)) return null;
-    return token;
   }
+
+  String? sessionToken(HttpRequest request) => sessionTokens(request).firstOrNull;
 
   Future<UserAccount?> currentUser(HttpRequest request) async {
     final token = sessionToken(request);
@@ -236,21 +239,25 @@ class DataStore {
       .convert(utf8.encode(value)).bytes);
 
   Future<void> signOut(HttpRequest request) async {
-    final token = sessionToken(request);
-    if (token != null) {
+    for (final token in sessionTokens(request).toSet()) {
       await rows('DELETE FROM "Session" WHERE token = @token', {'token': token});
     }
-    final secure = Platform.environment['APP_ORIGIN']?.startsWith('https://') ?? false;
-    request.response.cookies.add(Cookie(secure ? '__Secure-better-auth.session_token' : 'better-auth.session_token', '')
+    _expireSessionCookie(request.response, '__Secure-better-auth.session_token');
+    _expireSessionCookie(request.response, 'better-auth.session_token');
+  }
+
+  void _expireSessionCookie(HttpResponse response, String name) {
+    response.cookies.add(Cookie(name, '')
       ..path = '/'
       ..httpOnly = true
-      ..secure = secure
+      ..secure = name.startsWith('__Secure-')
       ..sameSite = SameSite.lax
       ..maxAge = 0);
   }
 
   void setSessionCookie(HttpResponse response, String token) {
     final secure = Platform.environment['APP_ORIGIN']?.startsWith('https://') ?? false;
+    _expireSessionCookie(response, secure ? 'better-auth.session_token' : '__Secure-better-auth.session_token');
     final signature = base64.encode(Hmac(sha256, utf8.encode(authSecret)).convert(utf8.encode(token)).bytes);
     response.cookies.add(Cookie(secure ? '__Secure-better-auth.session_token' : 'better-auth.session_token', Uri.encodeComponent('$token.$signature'))
       ..path = '/'

@@ -206,3 +206,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 ### CI-Runner nach Repository-Push · 13. Dezember 2026
 
 - Der erste GitHub-CI-Lauf bestand Installation, Typecheck, Lint, Datenbankmigration, Datenbanktests und Build. Der Browser-Schritt scheiterte ausschließlich daran, dass `ubuntu-latest` auf Ubuntu 26.04 lief, das Playwright 1.58.2 nicht unterstützt. Der Workflow ist deshalb auf das von Playwright unterstützte Ubuntu 24.04 festgelegt.
+
+### Anmeldung und Abmeldung · 14. Dezember 2026
+
+- Der Login führt nach erfolgreicher Anmeldung zur ursprünglich angeforderten geschützten Seite zurück. Fehlerhafte Zugangsdaten erhalten den Rückweg; externe Weiterleitungsziele werden abgewiesen. Die Login-Seite zeigt eine Bestätigung nach dem Abmelden.
+- `GET /logout` zeigt für angemeldete Nutzer eine Bestätigungsseite und verändert die Sitzung nicht. `POST /logout` beendet die Sitzung, löscht beide Session-Cookie-Varianten und leitet zur Login-Seite weiter. Ungültig kodierte Session-Cookies verursachen keinen Serverfehler mehr.
+- Isolierte Browser- und HTTP-Tests mit synthetischem Konto bestätigten die Anmeldung mit einem vom bisherigen Node-Code erzeugten Argon2id-Hash, fehlgeschlagene Anmeldung, Rückleitung einschließlich Suchparametern, Abweisung externer Ziele, die Abmeldeseite, Sitzungswiderruf und HTTPS-Cookie-Attribute. `dart analyze` meldete keine Probleme; der Docker-Build kompilierte Webserver und Worker.
+- Nach der Live-Aktualisierung antworteten `/health` und die Login-Seite mit HTTP 200. Ohne Sitzung leitet `/logout` zur Login-Seite mit Abmeldebestätigung weiter; geschützte Unterseiten leiten mit erhaltenem Rückweg zum Login. Der neue Webcontainer läuft mit dem gebauten Image.

@@ -1,16 +1,28 @@
 import 'data.dart';
 import 'site.dart';
 
-String loginPage(bool en, {bool invalid = false}) => '''
+String loginPage(bool en, {bool invalid = false, bool signedOut = false, String? next}) => '''
 <div class="stack narrow">
   <h1>${en ? 'Sign in' : 'Anmelden'}</h1>
   <p>${en ? 'Sign in with your verified email address.' : 'Melde dich mit deiner bestätigten E-Mail-Adresse an.'}</p>
+  ${signedOut ? '<p role="status">${en ? 'You have signed out.' : 'Du bist abgemeldet.'}</p>' : ''}
   ${invalid ? '<p class="error" role="alert">${en ? 'Check your details and try again.' : 'Prüfe deine Angaben und versuche es erneut.'}</p>' : ''}
   <form method="post" action="/login" class="card stack">
-    <label>${en ? 'Email address' : 'E-Mail-Adresse'}<input type="email" name="email" autocomplete="email" required></label>
-    <label>${en ? 'Password' : 'Passwort'}<input type="password" name="password" autocomplete="current-password" required></label>
+    ${next == null ? '' : '<input type="hidden" name="next" value="${escape(next)}">'}
+    <label>${en ? 'Email address' : 'E-Mail-Adresse'}<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+    <label>${en ? 'Password' : 'Passwort'}<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
     <button>${en ? 'Sign in' : 'Anmelden'}</button>
     <div class="cluster"><a href="/forgot-password">${en ? 'Forgot your password?' : 'Passwort vergessen?'}</a><a href="/register">${en ? 'Create an account' : 'Konto erstellen'}</a></div>
+  </form>
+</div>''';
+
+String logoutPage(bool en) => '''
+<div class="stack narrow">
+  <h1>${en ? 'Sign out' : 'Abmelden'}</h1>
+  <p>${en ? 'Do you want to end your session on this device?' : 'Möchtest du deine Sitzung auf diesem Gerät beenden?'}</p>
+  <form method="post" action="/logout" class="card stack">
+    <button type="submit">${en ? 'Sign out' : 'Abmelden'}</button>
+    <a href="/dashboard">${en ? 'Back to dashboard' : 'Zurück zum Dashboard'}</a>
   </form>
 </div>''';
 

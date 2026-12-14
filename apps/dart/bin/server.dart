@@ -47,6 +47,28 @@ void redirect(HttpResponse response, String location) {
   response.headers.set(HttpHeaders.locationHeader, location);
 }
 
+String? safeLoginReturn(String? value) {
+  if (value == null || value.length > 512 || !value.startsWith('/') ||
+      value.startsWith('//') || value.contains('\\') || value.contains('#') ||
+      value.codeUnits.any((unit) => unit < 32 || unit == 127)) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null || uri.hasAuthority || uri.scheme.isNotEmpty ||
+      uri.path.contains('\\')) return null;
+  final path = uri.path;
+  if (path == '/dashboard' || path.startsWith('/dashboard/') ||
+      path == '/provider' || path.startsWith('/provider/') ||
+      path == '/admin' || path.startsWith('/admin/')) return uri.toString();
+  return null;
+}
+
+String loginLocation({String? next, String? status}) {
+  final destination = safeLoginReturn(next);
+  return Uri(path: '/login', queryParameters: {
+    if (destination != null) 'next': destination,
+    if (status != null) 'status': status,
+  }).toString();
+}
+
 Future<void> main(List<String> args) async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
@@ -182,7 +204,7 @@ Future<void> main(List<String> args) async {
         }
       } else if (path == '/logout') {
         await store.signOut(request);
-        redirect(response, '/login');
+        redirect(response, loginLocation(status: 'signed-out'));
       } else if (path == '/register/start' && registrationEnabled && mail != null) {
         final fields = await formFields(request);
         final result = await store.beginRegistration(fields, english, mail);
@@ -292,11 +314,12 @@ Future<void> main(List<String> args) async {
           final fields = await formFields(request);
           final email = fields['email'] ?? '';
           final password = fields['password'] ?? '';
+          final next = safeLoginReturn(fields['next']);
           if (email.length > 254 || password.length > 128 || email.isEmpty || password.isEmpty) {
-            redirect(response, '/login?error=1');
+            redirect(response, loginLocation(next: next, status: 'invalid'));
           } else {
             final user = await store.signIn(email, password, response);
-            redirect(response, user == null ? '/login?error=1' : '/dashboard');
+            redirect(response, user == null ? loginLocation(next: next, status: 'invalid') : next ?? '/dashboard');
           }
         } on FormatException {
           response.statusCode = HttpStatus.badRequest;
@@ -338,14 +361,28 @@ Future<void> main(List<String> args) async {
       final user = store == null ? null : await store.currentUser(request);
       RenderedPage page;
       if (path == '/login' && store != null) {
+        final next = safeLoginReturn(request.uri.queryParameters['next']);
         if (user != null) {
-          redirect(response, '/dashboard');
+          redirect(response, next ?? '/dashboard');
           await response.close();
           continue;
         }
         page = renderPage(path, english, content,
-          bodyOverride: loginPage(english, invalid: request.uri.queryParameters.containsKey('error')),
+          bodyOverride: loginPage(english, next: next,
+            invalid: request.uri.queryParameters['status'] == 'invalid' ||
+                request.uri.queryParameters.containsKey('error'),
+            signedOut: request.uri.queryParameters['status'] == 'signed-out'),
           titleOverride: english ? 'Sign in' : 'Anmelden', statusOverride: 200);
+      } else if (path == '/logout' && store != null) {
+        if (user == null) {
+          redirect(response, loginLocation(status: 'signed-out'));
+          await response.close();
+          continue;
+        }
+        page = renderPage(path, english, content,
+          bodyOverride: logoutPage(english),
+          titleOverride: english ? 'Sign out' : 'Abmelden',
+          statusOverride: 200, signedIn: true);
       } else if (path == '/register' && store != null && mail != null) {
         if (request.uri.queryParameters.containsKey('reset')) {
           response.cookies.add(Cookie('benconnect_pending_email', '')
@@ -500,7 +537,7 @@ Future<void> main(List<String> args) async {
       } else if ((path.startsWith('/dashboard') || path == '/provider' || path.startsWith('/provider/') ||
           path == '/admin' || path.startsWith('/admin/')) &&
           store != null && user == null) {
-        redirect(response, '/login');
+        redirect(response, loginLocation(next: request.uri.toString()));
         await response.close();
         continue;
       } else {
