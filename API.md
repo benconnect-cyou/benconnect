@@ -28,3 +28,15 @@ Diese Endpunkte setzen eine verifizierte Sitzung voraus. POST verlangt die konfi
 Origin. Schulgebundene Gruppen werden bewusst nicht über diese allgemeine Liste
 freigegeben. Der Server prüft Kapazität und Eigentümerrolle transaktional.
 Die vollständigen Eingaben und Statuscodes stehen in `docs/openapi.yaml`.
+
+## Dart-Webserver: native Anmeldung
+
+Wenn `/api/auth/*` (Better Auth auf Next.js) nicht verfügbar ist, verwendet
+BenConnect Flutter auf dem Dart-Webserver `GET /api/v1/auth/session`,
+`POST /api/v1/auth/sign-in` und `POST /api/v1/auth/sign-out`.
+Der Dart-Webserver setzt dabei denselben signierten Sitzungscookie, den seine
+Website verwendet. Anmeldung ist auf zehn Versuche pro Minute und Client
+begrenzt; POST verlangt `APP_ORIGIN` als Origin. Nur verifizierte Konten erhalten
+eine Sitzung. Diese Endpunkte gibt es nicht in der Next.js-Implementierung;
+Clients erkennen sie am 404-Fallback. Eingaben und Statuscodes sind in
+`docs/openapi.yaml` dokumentiert.

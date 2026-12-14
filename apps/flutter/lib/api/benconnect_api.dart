@@ -96,16 +96,33 @@ class BenConnectApi {
   }
 
   Future<Map<String, dynamic>?> session() async {
-    final data = await request('GET', '/api/auth/get-session');
+    dynamic data;
+    try {
+      data = await request('GET', '/api/auth/get-session');
+    } on ApiException catch (cause) {
+      if (cause.status != 404) {
+        rethrow;
+      }
+      data = await request('GET', '/api/v1/auth/session');
+    }
     if (data is! Map || data['user'] is! Map) {
       return null;
     }
-    return Map<String, dynamic>.from(data['user'] as Map);
+    final user = Map<String, dynamic>.from(data['user'] as Map);
+    return user['emailVerified'] == true ? user : null;
   }
 
   Future<Map<String, dynamic>> signIn(String email, String password) async {
-    await request('POST', '/api/auth/sign-in/email',
-        body: {'email': email.trim(), 'password': password});
+    try {
+      await request('POST', '/api/auth/sign-in/email',
+          body: {'email': email.trim(), 'password': password});
+    } on ApiException catch (cause) {
+      if (cause.status != 404) {
+        rethrow;
+      }
+      await request('POST', '/api/v1/auth/sign-in',
+          body: {'email': email.trim(), 'password': password});
+    }
     final user = await session();
     if (user == null) {
       throw const ApiException('unauthenticated', 401);
@@ -114,7 +131,16 @@ class BenConnectApi {
   }
 
   Future<void> signOut() async {
-    try { await request('POST', '/api/auth/sign-out'); } finally { await clearSession(); }
+    try {
+      try {
+        await request('POST', '/api/auth/sign-out');
+      } on ApiException catch (cause) {
+        if (cause.status != 404) {
+          rethrow;
+        }
+        await request('POST', '/api/v1/auth/sign-out');
+      }
+    } finally { await clearSession(); }
   }
 
   Future<List<Map<String, dynamic>>> rooms([String query = '']) async {

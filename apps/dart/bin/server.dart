@@ -129,6 +129,58 @@ Future<void> main(List<String> args) async {
       response.headers.contentType = ContentType('application', 'xml', charset: 'utf-8');
       response.write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         '<url><loc>https://benconnect.cyou/</loc></url>${pages.map((page) => '<url><loc>https://benconnect.cyou/$page</loc></url>').join()}</urlset>');
+    } else if (path.startsWith('/api/v1/auth/') && store != null) {
+      response.headers.contentType = ContentType.json;
+      response.headers.set('Cache-Control', 'private, no-store');
+      if (request.method == 'POST' && request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
+        response.statusCode = HttpStatus.forbidden;
+        response.write(encodeApi(apiError('invalid_origin', 403).body));
+      } else if (path == '/api/v1/auth/session' && request.method == 'GET') {
+        final user = await store.currentUser(request);
+        if (user == null) {
+          response.statusCode = HttpStatus.unauthorized;
+          response.write(encodeApi(apiError('unauthenticated', 401).body));
+        } else {
+          response.write(encodeApi({'user': {
+            'id': user.id, 'name': user.name, 'email': user.email,
+            'emailVerified': true, 'isAdmin': user.isAdmin,
+          }}));
+        }
+      } else if (path == '/api/v1/auth/sign-in' && request.method == 'POST') {
+        if (!allowAuthAttempt(authAttempts, request, 'api-sign-in', 10)) {
+          response.statusCode = HttpStatus.tooManyRequests;
+          response.write(encodeApi(apiError('rate_limited', 429).body));
+        } else {
+          Object? payload;
+          try { payload = await boundedJson(request, 4096); }
+          catch (_) { payload = null; }
+          if (payload is! Map<String, dynamic> || payload.length != 2 ||
+              payload['email'] is! String || payload['password'] is! String ||
+              (payload['email'] as String).length > 254 ||
+              (payload['password'] as String).length > 128) {
+            response.statusCode = HttpStatus.unprocessableEntity;
+            response.write(encodeApi(apiError('invalid_credentials', 422).body));
+          } else {
+            final user = await store.signIn(payload['email'] as String,
+                payload['password'] as String, response);
+            if (user == null) {
+              response.statusCode = HttpStatus.unauthorized;
+              response.write(encodeApi(apiError('invalid_credentials', 401).body));
+            } else {
+              response.write(encodeApi({'user': {
+                'id': user.id, 'name': user.name, 'email': user.email,
+                'emailVerified': true, 'isAdmin': user.isAdmin,
+              }}));
+            }
+          }
+        }
+      } else if (path == '/api/v1/auth/sign-out' && request.method == 'POST') {
+        await store.signOut(request);
+        response.statusCode = HttpStatus.noContent;
+      } else {
+        response.statusCode = HttpStatus.notFound;
+        response.write(encodeApi(apiError('not_found', 404).body));
+      }
     } else if (path.startsWith('/api/v1') && store != null) {
       response.headers.contentType = ContentType.json;
       response.headers.set('Cache-Control', 'private, no-store');

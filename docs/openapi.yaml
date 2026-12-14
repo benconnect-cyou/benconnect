@@ -183,6 +183,43 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: Allgemeine Gruppe nicht gefunden }
         '409': { description: Eigentümer kann nicht austreten }
+  /auth/session:
+    get:
+      security:
+        - session: []
+      operationId: getDartSession
+      description: Dart-Webserver-Fallback für native Clients. Next.js verwendet Better Auth.
+      responses:
+        '200': { description: Verifiziertes Konto als user-Objekt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/sign-in:
+    post:
+      security: []
+      operationId: signInDart
+      description: Dart-Webserver-Fallback; setzt dieselbe signierte Sitzung wie die Website.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200': { description: Verifiziertes Konto angemeldet }
+        '401': { description: Ungültige Zugangsdaten }
+        '403': { description: Unzulässige Origin }
+        '429': { description: Zu viele Anmeldeversuche }
+  /auth/sign-out:
+    post:
+      operationId: signOutDart
+      description: Löscht die aktuelle Sitzung und den Sitzungscookie.
+      responses:
+        '204': { description: Abgemeldet }
+        '403': { description: Unzulässige Origin }
 components:
   securitySchemes:
     session:
