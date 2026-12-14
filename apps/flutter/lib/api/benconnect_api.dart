@@ -46,8 +46,12 @@ class BenConnectApi {
         final request = await _client.openUrl(method, uri).timeout(const Duration(seconds: 10));
         request.headers.set(HttpHeaders.acceptHeader, 'application/json');
         request.headers.set(HttpHeaders.acceptLanguageHeader, 'de');
-        if (_cookie != null) request.headers.set(HttpHeaders.cookieHeader, _cookie!);
-        if (method != 'GET') request.headers.set('Origin', baseUrl.origin);
+        if (_cookie != null) {
+          request.headers.set(HttpHeaders.cookieHeader, _cookie!);
+        }
+        if (method != 'GET') {
+          request.headers.set('Origin', baseUrl.origin);
+        }
         if (body != null) {
           request.headers.contentType = ContentType.json;
           request.write(jsonEncode(body));
@@ -65,19 +69,27 @@ class BenConnectApi {
         if (content.isNotEmpty) {
           try { decoded = jsonDecode(content); } on FormatException { decoded = null; }
         }
-        if (response.statusCode >= 200 && response.statusCode < 300) return decoded;
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return decoded;
+        }
         final error = decoded is Map ? decoded['error'] : null;
         final code = error is Map ? error['code'] : null;
-        if (response.statusCode == 401) await clearSession();
+        if (response.statusCode == 401) {
+          await clearSession();
+        }
         if (method == 'GET' && response.statusCode >= 500 && attempt + 1 < attempts) {
           await Future<void>.delayed(Duration(milliseconds: 300 * (attempt + 1)));
           continue;
         }
         throw ApiException(code is String ? code : 'http_${response.statusCode}', response.statusCode);
       } on SocketException {
-        if (attempt + 1 == attempts) throw const ApiException('offline', 0);
+        if (attempt + 1 == attempts) {
+          throw const ApiException('offline', 0);
+        }
       } on TimeoutException {
-        if (attempt + 1 == attempts) throw const ApiException('timeout', 0);
+        if (attempt + 1 == attempts) {
+          throw const ApiException('timeout', 0);
+        }
       }
     }
     throw const ApiException('unavailable', 0);
@@ -85,7 +97,9 @@ class BenConnectApi {
 
   Future<Map<String, dynamic>?> session() async {
     final data = await request('GET', '/api/auth/get-session');
-    if (data is! Map || data['user'] is! Map) return null;
+    if (data is! Map || data['user'] is! Map) {
+      return null;
+    }
     return Map<String, dynamic>.from(data['user'] as Map);
   }
 
@@ -93,7 +107,9 @@ class BenConnectApi {
     await request('POST', '/api/auth/sign-in/email',
         body: {'email': email.trim(), 'password': password});
     final user = await session();
-    if (user == null) throw const ApiException('unauthenticated', 401);
+    if (user == null) {
+      throw const ApiException('unauthenticated', 401);
+    }
     return user;
   }
 

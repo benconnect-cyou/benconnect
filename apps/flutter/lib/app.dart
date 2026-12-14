@@ -29,11 +29,15 @@ class _BenConnectAppState extends State<BenConnectApp> {
     try {
       await api.restore();
       final value = await api.session();
-      if (mounted) setState(() => user = value);
+      if (mounted) {
+        setState(() => user = value);
+      }
     } catch (_) {
       // A failed session check leaves the sign-in screen available.
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -129,11 +133,17 @@ class _SignInPageState extends State<SignInPage> {
     setState(() { busy = true; error = null; });
     try {
       final user = await widget.api.signIn(email.text, password.text);
-      if (mounted) widget.onSignedIn(user);
+      if (mounted) {
+        widget.onSignedIn(user);
+      }
     } catch (cause) {
-      if (mounted) setState(() => error = message(cause));
+      if (mounted) {
+        setState(() => error = message(cause));
+      }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
   @override
@@ -186,8 +196,12 @@ class DataPanel extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
     future: future,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(message(snapshot.error!))));
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(message(snapshot.error!))));
+      }
       return builder(snapshot.data ?? []);
     },
   );
@@ -213,7 +227,9 @@ class DashboardPage extends StatelessWidget {
     Text('Deine nächsten Buchungen', style: Theme.of(context).textTheme.titleLarge),
     SizedBox(height: 220, child: DataPanel(future: api.bookings(), builder: (items) {
       final upcoming = items.where((item) => DateTime.tryParse('${item['start']}')?.isAfter(DateTime.now()) == true).take(3).toList();
-      if (upcoming.isEmpty) return const Center(child: Text('Keine anstehenden Buchungen.'));
+      if (upcoming.isEmpty) {
+        return const Center(child: Text('Keine anstehenden Buchungen.'));
+      }
       return ListView(children: upcoming.map((item) => ListTile(
         leading: const Icon(Icons.event_available),
         title: Text('${item['roomName'] ?? 'Raum'}'),
@@ -225,7 +241,9 @@ class DashboardPage extends StatelessWidget {
 
 String formatDate(Object? value) {
   final date = DateTime.tryParse('$value')?.toLocal();
-  if (date == null) return '';
+  if (date == null) {
+    return '';
+  }
   return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 }
 
@@ -260,9 +278,13 @@ class _GroupsPageState extends State<GroupsPage> {
       try {
         await widget.api.createGroup({'name': name.text, 'subject': subject.text,
           'description': description.text, 'capacity': int.tryParse(capacity.text) ?? 0});
-        if (mounted) setState(() => revision++);
+        if (mounted) {
+          setState(() => revision++);
+        }
       } catch (cause) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+        }
       }
     }
     name.dispose(); subject.dispose(); description.dispose(); capacity.dispose();
@@ -279,7 +301,9 @@ class _GroupsPageState extends State<GroupsPage> {
         decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Gruppen suchen', border: OutlineInputBorder())),
     ])),
     Expanded(child: DataPanel(key: ValueKey('$query-$revision'), future: widget.api.groups(query), builder: (items) {
-      if (items.isEmpty) return const Center(child: Text('Keine Gruppen gefunden.'));
+      if (items.isEmpty) {
+        return const Center(child: Text('Keine Gruppen gefunden.'));
+      }
       return ListView.builder(itemCount: items.length, itemBuilder: (context, index) {
         final item = items[index];
         final joined = item['joined'] == true;
@@ -290,9 +314,13 @@ class _GroupsPageState extends State<GroupsPage> {
           trailing: item['owner'] == true ? const Icon(Icons.verified_outlined) : TextButton(onPressed: () async {
             try {
               await widget.api.changeMembership('${item['id']}', !joined);
-              if (context.mounted) setState(() => revision++);
+              if (context.mounted) {
+                setState(() => revision++);
+              }
             } catch (cause) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+              }
             }
           }, child: Text(joined ? 'Verlassen' : 'Beitreten')),
         ));
@@ -319,7 +347,9 @@ class _RoomsPageState extends State<RoomsPage> {
         decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Ort oder Raum suchen', border: OutlineInputBorder())),
     ])),
     Expanded(child: DataPanel(key: ValueKey('$query-$revision'), future: widget.api.rooms(query), builder: (items) {
-      if (items.isEmpty) return const Center(child: Text('Keine Räume gefunden.'));
+      if (items.isEmpty) {
+        return const Center(child: Text('Keine Räume gefunden.'));
+      }
       return ListView.builder(itemCount: items.length, itemBuilder: (context, index) {
         final item = items[index];
         final provider = item['provider'] is Map ? (item['provider'] as Map)['name'] : '';
@@ -331,7 +361,9 @@ class _RoomsPageState extends State<RoomsPage> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () async {
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RoomDetailPage(api: widget.api, room: item)));
-            if (context.mounted) setState(() => revision++);
+            if (context.mounted) {
+              setState(() => revision++);
+            }
           },
         ));
       });
@@ -371,7 +403,9 @@ class _RoomDetailPageState extends State<RoomDetailPage> {
       FilledButton(onPressed: selected == null || busy ? null : () async {
         final start = DateTime.tryParse('${windows[selected!]['start']}')?.toUtc();
         final windowEnd = DateTime.tryParse('${windows[selected!]['end']}')?.toUtc();
-        if (start == null || windowEnd == null) return;
+        if (start == null || windowEnd == null) {
+          return;
+        }
         final end = start.add(const Duration(hours: 1));
         if (end.isAfter(windowEnd)) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Das Zeitfenster ist kürzer als eine Stunde.')));
@@ -388,9 +422,13 @@ class _RoomDetailPageState extends State<RoomDetailPage> {
             Navigator.of(context).pop();
           }
         } catch (cause) {
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+          }
         } finally {
-          if (mounted) setState(() => busy = false);
+          if (mounted) {
+            setState(() => busy = false);
+          }
         }
       }, child: const Text('Eine Stunde kostenlos buchen')),
     ]));
@@ -420,7 +458,9 @@ class _BookingsPageState extends State<BookingsPage> {
       IconButton(tooltip: 'Aktualisieren', icon: const Icon(Icons.refresh), onPressed: () => setState(() => revision++)),
     ])),
     Expanded(child: DataPanel(key: ValueKey(revision), future: widget.api.bookings(), builder: (items) {
-      if (items.isEmpty) return const Center(child: Text('Du hast noch keine Buchungen.'));
+      if (items.isEmpty) {
+        return const Center(child: Text('Du hast noch keine Buchungen.'));
+      }
       return ListView.builder(itemCount: items.length, itemBuilder: (context, index) {
         final item = items[index];
         final cancellable = item['status'] == 'CONFIRMED' &&
@@ -432,9 +472,13 @@ class _BookingsPageState extends State<BookingsPage> {
           trailing: cancellable ? TextButton(onPressed: () async {
             try {
               await widget.api.cancelBooking('${item['id']}');
-              if (context.mounted) setState(() => revision++);
+              if (context.mounted) {
+                setState(() => revision++);
+              }
             } catch (cause) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+              }
             }
           }, child: const Text('Stornieren')) : null,
         ));
