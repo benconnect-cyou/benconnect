@@ -76,7 +76,7 @@ BenConnect kann technisch notwendige Cookies und lokale Speichertechnologien ein
 Technisch notwendige Speicherungen erfolgen gemäß § 25 Abs. 2 TDDDG, soweit dessen Voraussetzungen erfüllt sind.
 Nicht notwendige Cookies und vergleichbare Technologien werden nur nach vorheriger wirksamer Einwilligung eingesetzt, sofern eine solche erforderlich ist.
 9. Externe Dienstleister
-Zur Bereitstellung der Plattform können externe Dienstleister eingesetzt werden, beispielsweise für Hosting, E-Mail-Kommunikation, Netzwerksicherheit, KI-Funktionen und Videokonferenzen.
+Zur Bereitstellung der Plattform können externe Dienstleister eingesetzt werden, beispielsweise für Hosting, E-Mail-Kommunikation, Netzwerksicherheit und Videokonferenzen.
 Die tatsächlich eingesetzten Dienstleister, ihre Verarbeitungszwecke und gegebenenfalls erforderliche Informationen zu Drittlandübermittlungen werden in dieser Datenschutzerklärung aufgeführt.
 Soweit gesetzlich erforderlich, werden Verträge zur Auftragsverarbeitung gemäß Art. 28 DSGVO abgeschlossen.
 10. Kontaktaufnahme
