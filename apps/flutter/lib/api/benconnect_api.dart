@@ -15,7 +15,7 @@ class ApiException implements Exception {
 class BenConnectApi {
   BenConnectApi({String? baseUrl, FlutterSecureStorage? storage})
       : baseUrl = Uri.parse(baseUrl ?? const String.fromEnvironment(
-          'BENCONNECT_API_URL', defaultValue: 'https://benconnect.cyou')),
+          'BENCONNECT_API_URL', defaultValue: 'https://benconnect.cyou/api/v1')),
         storage = storage ?? FlutterSecureStorage();
 
   final Uri baseUrl;

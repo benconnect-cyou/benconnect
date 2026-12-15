@@ -47,7 +47,8 @@ open macos/Runner.xcworkspace
 flutter build apk --debug
 ```
 
-Für einen anderen Server: `--dart-define=BENCONNECT_API_URL=https://staging.example`.
+Standard-API: `https://benconnect.cyou/api/v1`. Für einen anderen Server:
+`--dart-define=BENCONNECT_API_URL=https://staging.example/api/v1`.
 Produktionsadressen müssen HTTPS verwenden; localhost ist für Entwicklung zugelassen.
 Es werden keine API-Schlüssel oder Datenbank-Zugangsdaten in der App gespeichert.
 

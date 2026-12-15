@@ -585,7 +585,7 @@ class SettingsPage extends StatelessWidget {
     const SizedBox(height: 20),
     ListTile(leading: const Icon(Icons.person_outline), title: Text('${user['name'] ?? ''}'), subtitle: Text('${user['email'] ?? ''}')),
     const Divider(),
-    ListTile(leading: const Icon(Icons.language), title: const Text('Backend'), subtitle: Text(api.baseUrl.origin)),
+    ListTile(leading: const Icon(Icons.language), title: const Text('API'), subtitle: Text(api.baseUrl.toString())),
     const ListTile(leading: Icon(Icons.info_outline), title: Text('Version'), subtitle: Text('0.1.0+1')),
     const Divider(),
     for (final entry in const [
