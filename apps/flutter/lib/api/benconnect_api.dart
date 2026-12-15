@@ -154,7 +154,8 @@ class BenConnectApi {
   Future<void> deleteGroup(String id) =>
       request('POST', '/api/v1/groups/$id/delete').then((_) {});
 
-  Future<String> applyAsTutor({required String birthDate, String? guardianEmail}) async {
+  Future<String> applyAsTutor({required String birthDate, required String responsibilityName,
+      String? guardianEmail}) async {
     if (_cookie == null) throw const ApiException('unauthenticated', 401);
     final request = await _client.postUrl(baseUrl.resolve('/Tutor/apply'))
         .timeout(const Duration(seconds: 10));
@@ -167,6 +168,8 @@ class BenConnectApi {
       'guardianEmail': guardianEmail?.trim() ?? '',
       'terms': 'accepted',
       'agreement': '2026-12-15',
+      'responsibilityName': responsibilityName.trim(),
+      'responsibility': '2026-12-15',
     }).query);
     final response = await request.close().timeout(const Duration(seconds: 20));
     await response.drain<void>().timeout(const Duration(seconds: 20));

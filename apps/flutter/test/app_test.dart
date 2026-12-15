@@ -152,21 +152,25 @@ void main() {
   });
 
   testWidgets('tutor application requires birth date and both agreements', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 5000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(home: TutorApplicationPage(api: FakeApi())));
     await tester.tap(find.text('Bewerbung abschicken'));
     await tester.pumpAndSettle();
-    expect(find.text('Bitte wähle dein Geburtsdatum und bestätige beide Texte.'), findsOneWidget);
+    expect(find.text('Bitte wähle dein Geburtsdatum und bestätige alle Vereinbarungen.'), findsOneWidget);
     await tester.tap(find.text('Tutorenvereinbarung lesen'));
     await tester.pumpAndSettle();
     expect(find.text('Tutorenvereinbarung'), findsOneWidget);
   });
 
   testWidgets('guardian email accepts input for a minor applicant', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 5000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(home: TutorApplicationPage(api: FakeApi())));
     await tester.tap(find.text('Geburtsdatum wählen'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     final guardianField = find.widgetWithText(TextField, 'E-Mail eines Sorgeberechtigten');
     expect(guardianField, findsOneWidget);
     await tester.enterText(guardianField, 'eltern@example.test');

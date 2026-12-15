@@ -596,7 +596,7 @@ class SettingsPage extends StatelessWidget {
       title: const Text('Als Tutor bewerben'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => TutorApplicationPage(api: api),
+        builder: (_) => TutorApplicationPage(api: api, initialName: '${user['name'] ?? ''}'),
       )),
     ),
     const Divider(),
@@ -621,24 +621,35 @@ class SettingsPage extends StatelessWidget {
 }
 
 class TutorApplicationPage extends StatefulWidget {
-  const TutorApplicationPage({required this.api, super.key});
+  const TutorApplicationPage({required this.api, this.initialName = '', super.key});
   final BenConnectApi api;
+  final String initialName;
   @override
   State<TutorApplicationPage> createState() => _TutorApplicationPageState();
 }
 
 class _TutorApplicationPageState extends State<TutorApplicationPage> {
   final guardianEmail = TextEditingController();
+  final responsibilityName = TextEditingController();
+  late final Future<String> responsibilityText;
   final guardianFocus = FocusNode();
   DateTime? birthDate;
   bool acceptTerms = false;
   bool acceptAgreement = false;
+  bool acceptResponsibility = false;
   bool busy = false;
   String? error;
   String? result;
 
   @override
-  void dispose() { guardianEmail.dispose(); guardianFocus.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    responsibilityName.text = widget.initialName;
+    responsibilityText = rootBundle.loadString('assets/legal/de/tutor_responsibility.txt');
+  }
+
+  @override
+  void dispose() { guardianEmail.dispose(); responsibilityName.dispose(); guardianFocus.dispose(); super.dispose(); }
 
   bool get under18 {
     if (birthDate == null) return false;
@@ -648,8 +659,12 @@ class _TutorApplicationPageState extends State<TutorApplicationPage> {
   }
 
   Future<void> submit() async {
-    if (birthDate == null || !acceptTerms || !acceptAgreement) {
-      setState(() => error = 'Bitte wähle dein Geburtsdatum und bestätige beide Texte.');
+    if (birthDate == null || !acceptTerms || !acceptAgreement || !acceptResponsibility) {
+      setState(() => error = 'Bitte wähle dein Geburtsdatum und bestätige alle Vereinbarungen.');
+      return;
+    }
+    if (!RegExp(r'^\S+(?:\s+\S+)+$').hasMatch(responsibilityName.text.trim())) {
+      setState(() => error = 'Bitte gib deinen Vor- und Nachnamen an.');
       return;
     }
     if (under18 && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(guardianEmail.text.trim())) {
@@ -661,7 +676,8 @@ class _TutorApplicationPageState extends State<TutorApplicationPage> {
       final date = birthDate!;
       final value = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       final outcome = await widget.api.applyAsTutor(
-        birthDate: value, guardianEmail: under18 ? guardianEmail.text.trim() : null);
+        birthDate: value, responsibilityName: responsibilityName.text.trim(),
+        guardianEmail: under18 ? guardianEmail.text.trim() : null);
       if (mounted) setState(() => result = outcome);
     } catch (cause) {
       if (mounted) setState(() => error = message(cause));
@@ -721,6 +737,22 @@ class _TutorApplicationPageState extends State<TutorApplicationPage> {
           TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const LegalPage(title: 'Tutorenvereinbarung', document: 'tutor_agreement'))),
             child: const Text('Tutorenvereinbarung lesen')),
+          const SizedBox(height: 12),
+          Text('Zustimmung zur Übernahme der Tutorenverantwortung',
+            style: Theme.of(context).textTheme.titleLarge),
+          FutureBuilder<String>(future: responsibilityText,
+            builder: (context, snapshot) => snapshot.hasData
+              ? SelectableText(snapshot.data!)
+              : const CircularProgressIndicator()),
+          const SizedBox(height: 12),
+          TextField(controller: responsibilityName,
+            decoration: const InputDecoration(labelText: 'Vor- und Nachname', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          Text('Datum: ${DateTime.now().day.toString().padLeft(2, '0')}.${DateTime.now().month.toString().padLeft(2, '0')}.${DateTime.now().year} (wird beim Absenden gespeichert)'),
+          CheckboxListTile(value: acceptResponsibility,
+            onChanged: busy ? null : (value) => setState(() => acceptResponsibility = value ?? false),
+            title: const Text('Ich akzeptiere die Tutorenvereinbarung und übernehme die darin geregelten Aufsichts- und Sorgfaltspflichten.'),
+            controlAffinity: ListTileControlAffinity.leading),
           if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
           const SizedBox(height: 12),
