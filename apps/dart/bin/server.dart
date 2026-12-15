@@ -73,6 +73,10 @@ Future<void> main(List<String> args) async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
   final content = jsonDecode(await File('web/content.json').readAsString()) as Map<String, dynamic>;
+  content['legal'] = {
+    for (final name in ['imprint', 'privacy', 'terms'])
+      name: await File('web/legal/de/$name.txt').readAsString(),
+  };
   final stylesheet = await File('web/style.css').readAsString();
   final databaseUrl = Platform.environment['DATABASE_URL'];
   final authSecret = Platform.environment['BETTER_AUTH_SECRET'];

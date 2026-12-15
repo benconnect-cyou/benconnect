@@ -6,6 +6,11 @@ typedef RenderedPage = ({int status, String html});
 typedef Content = Map<String, dynamic>;
 
 String publicBody(String key, bool en, Content content, String title, String description) {
+  if (content['legal'] is Map && (content['legal'] as Map).containsKey(key)) {
+    final legalText = (content['legal'] as Map)[key] as String;
+    return '<div class="stack narrow"><h1>${escape(title)}</h1>${en ? '<p>Legal text is currently available in German.</p>' : ''}'
+      '<article class="card legal-text" lang="de">${escape(legalText)}</article></div>';
+  }
   final language = (content[en ? 'en' : 'de'] as Map<String, dynamic>);
   final sections = (language['sections'] as Map<String, dynamic>)[key] as List<dynamic>? ?? [];
   final action = switch (key) {

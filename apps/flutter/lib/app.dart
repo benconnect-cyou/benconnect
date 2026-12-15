@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api/benconnect_api.dart';
 
@@ -168,6 +169,20 @@ class _SignInPageState extends State<SignInPage> {
         const SizedBox(height: 20),
         FilledButton(onPressed: busy ? null : submit,
           child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Anmelden')),
+        const SizedBox(height: 20),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+          for (final entry in const [
+            ('Impressum', 'imprint'),
+            ('Datenschutz', 'privacy'),
+            ('Nutzungsbedingungen', 'terms'),
+          ])
+            TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => LegalPage(title: entry.$1, document: entry.$2),
+              )),
+              child: Text(entry.$1),
+            ),
+        ]),
       ]),
     )),
   );
@@ -500,10 +515,45 @@ class SettingsPage extends StatelessWidget {
     const Divider(),
     ListTile(leading: const Icon(Icons.language), title: const Text('Backend'), subtitle: Text(api.baseUrl.origin)),
     const ListTile(leading: Icon(Icons.info_outline), title: Text('Version'), subtitle: Text('0.1.0+1')),
+    const Divider(),
+    for (final entry in const [
+      ('Impressum', 'imprint'),
+      ('Datenschutzerklärung', 'privacy'),
+      ('Nutzungsbedingungen', 'terms'),
+    ])
+      ListTile(
+        title: Text(entry.$1),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => LegalPage(title: entry.$1, document: entry.$2),
+        )),
+      ),
     const SizedBox(height: 20),
     OutlinedButton.icon(onPressed: () async {
       try { await api.signOut(); } catch (_) { /* Local credentials are always cleared. */ }
       onSignedOut();
     }, icon: const Icon(Icons.logout), label: const Text('Abmelden')),
   ]));
+}
+
+class LegalPage extends StatelessWidget {
+  const LegalPage({required this.title, required this.document, super.key});
+  final String title;
+  final String document;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: FutureBuilder<String>(
+      future: rootBundle.loadString('assets/legal/de/$document.txt'),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Center(child: Text('Text konnte nicht geladen werden.'));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return SafeArea(child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: SelectableText(snapshot.data!),
+        ));
+      },
+    ),
+  );
 }

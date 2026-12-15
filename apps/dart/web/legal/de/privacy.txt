@@ -1,0 +1,114 @@
+Datenschutzerklärung
+Stand: 15. Dezember 2026
+1. Verantwortlicher
+Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
+Benjamin Schröder
+BenConnect
+Rungholt 29 22149 Hamburg
+benjamin@benconnect.cyou
+2. Allgemeine Informationen
+BenConnect ist eine digitale Bildungsplattform zur Organisation von Lerngruppen, Lernangeboten, Programmierkursen und weiteren Bildungsprojekten.
+Personenbezogene Daten werden ausschließlich im Rahmen der geltenden Datenschutzbestimmungen verarbeitet.
+BenConnect verfolgt den Grundsatz der Datenminimierung. Es sollen nur diejenigen personenbezogenen Daten verarbeitet werden, die für die Bereitstellung und Sicherheit der jeweiligen Funktionen erforderlich sind.
+3. Hosting und Serverbetrieb
+Beim Aufruf der Plattform können technisch erforderliche Informationen verarbeitet werden, insbesondere:
+* IP-Adresse
+* Datum und Uhrzeit des Zugriffs
+* Aufgerufene Seiten
+* Browsertyp und Browserversion
+* Betriebssystem
+* Technische Fehlermeldungen
+Diese Verarbeitung dient der Bereitstellung, Stabilität und Sicherheit der Plattform.
+Rechtsgrundlage ist insbesondere Art. 6 Abs. 1 lit. f DSGVO.
+Hosting-Anbieter: Skrime
+Serverstandort: Niederlande
+Speicherdauer der Serverprotokolle: maximal 2 Monate
+4. Benutzerkonten
+Bei der Registrierung und Nutzung eines Benutzerkontos können abhängig von den angebotenen Funktionen folgende Daten verarbeitet werden:
+* Benutzername
+* E-Mail-Adresse
+* Verschlüsselt beziehungsweise als sicherer Hash gespeicherte Anmeldedaten
+* Benutzerrolle und Berechtigungen
+* Kontoeinstellungen
+* Erstellte oder gespeicherte Inhalte
+* Zugehörigkeit zu Lerngruppen
+Die Verarbeitung erfolgt zur Bereitstellung der jeweiligen Plattformfunktionen auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, soweit sie zur Vertragserfüllung erforderlich ist.
+5. Lerngruppen und Tutoren
+Bei der Erstellung, Organisation und Teilnahme an Lerngruppen können Informationen über Gruppen, Teilnehmer, Termine und Lernangebote verarbeitet werden.
+Tutoren dürfen personenbezogene Daten anderer Nutzer ausschließlich für zulässige und erforderliche Zwecke verwenden.
+Eine unberechtigte Weitergabe, Veröffentlichung oder anderweitige Nutzung personenbezogener Daten ist untersagt.
+Soweit Tutoren eigenständig über Zwecke und Mittel einer Datenverarbeitung entscheiden, können sie hierfür selbst datenschutzrechtlich verantwortlich sein.
+6. BenCode und Coding Studio
+BenConnect kann digitale Programmierumgebungen und KI-gestützte Entwicklungswerkzeuge bereitstellen.
+Dabei können insbesondere folgende Informationen verarbeitet werden:
+* Quellcode
+* Projektdateien
+* Technische Eingaben
+* KI-Prompts
+* Generierte Ergebnisse
+* Nutzungsinformationen
+* Verwendete KI-Tokens
+Nutzer werden darauf hingewiesen, keine vertraulichen Informationen, Zugangsdaten oder personenbezogenen Daten Dritter in KI-Systeme einzugeben.
+7. Künstliche Intelligenz
+BenConnect betreibt ein eigenes KI-System zur Unterstützung von Lernprozessen, zur Generierung von Programmierhilfen sowie zur Erstellung und Bearbeitung digitaler Projekte.
+Die Verarbeitung erfolgt auf der von BenConnect betriebenen Serverinfrastruktur in Hamburg, Deutschland. Eine Weitergabe der KI-Eingaben an externe KI-Anbieter findet nicht statt.
+Im Rahmen der Nutzung können Eingaben, generierte Antworten und technische Nutzungsinformationen verarbeitet werden.
+Die Verarbeitung dient insbesondere folgenden Zwecken:
+* Bereitstellung der KI-Funktionen
+* Fortführung bestehender Unterhaltungen und Projekte
+* Fehleranalyse und Behebung technischer Störungen
+* Gewährleistung der Systemsicherheit
+* Erkennung und Verhinderung missbräuchlicher Nutzung
+KI-Betreiber: BenConnect
+Verarbeitungsstandort: Hamburg, Deutschland
+Speicherdauer: maximal zwei Monate
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO zur Bereitstellung der vertraglich vereinbarten KI-Funktionen sowie Art. 6 Abs. 1 lit. f DSGVO zur Gewährleistung der Systemsicherheit, Fehleranalyse und Missbrauchsprävention.
+Das berechtigte Interesse von BenConnect besteht in der Bereitstellung eines sicheren, zuverlässigen und funktionsfähigen KI-Systems.
+Die Daten werden zweckgebunden und nur so lange gespeichert, wie dies für den jeweiligen Verarbeitungszweck erforderlich ist, längstens jedoch zwei Monate. Anschließend werden die Daten gelöscht, sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.
+Nutzer werden darauf hingewiesen, keine vertraulichen Informationen, Passwörter oder unberechtigt personenbezogene Daten Dritter in das KI-System einzugeben.
+Die Rechte der betroffenen Personen gemäß der Datenschutz-Grundverordnung bleiben unberührt.
+8. Cookies und lokale Speicherung
+BenConnect kann technisch notwendige Cookies und lokale Speichertechnologien einsetzen, insbesondere für:
+* Anmeldung und Sitzungsverwaltung
+* Sicherheit
+* Speicherung von Einstellungen
+* Bereitstellung erforderlicher Plattformfunktionen
+Technisch notwendige Speicherungen erfolgen gemäß § 25 Abs. 2 TDDDG, soweit dessen Voraussetzungen erfüllt sind.
+Nicht notwendige Cookies und vergleichbare Technologien werden nur nach vorheriger wirksamer Einwilligung eingesetzt, sofern eine solche erforderlich ist.
+9. Externe Dienstleister
+Zur Bereitstellung der Plattform können externe Dienstleister eingesetzt werden, beispielsweise für Hosting, E-Mail-Kommunikation, Netzwerksicherheit, KI-Funktionen und Videokonferenzen.
+Die tatsächlich eingesetzten Dienstleister, ihre Verarbeitungszwecke und gegebenenfalls erforderliche Informationen zu Drittlandübermittlungen werden in dieser Datenschutzerklärung aufgeführt.
+Soweit gesetzlich erforderlich, werden Verträge zur Auftragsverarbeitung gemäß Art. 28 DSGVO abgeschlossen.
+10. Kontaktaufnahme
+Bei einer Kontaktaufnahme per E-Mail oder Kontaktformular werden die übermittelten Informationen zur Bearbeitung der Anfrage verarbeitet.
+Rechtsgrundlage ist abhängig vom Anliegen Art. 6 Abs. 1 lit. b oder lit. f DSGVO.
+11. Datenschutz bei Minderjährigen
+BenConnect richtet sich unter anderem an Schüler und minderjährige Nutzer.
+Personenbezogene Daten Minderjähriger werden unter besonderer Berücksichtigung ihrer Schutzbedürftigkeit verarbeitet.
+Soweit eine Datenverarbeitung auf einer Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO beruht und Art. 8 DSGVO anwendbar ist, ist bei Nutzern unter 16 Jahren grundsätzlich die Zustimmung der Sorgeberechtigten erforderlich.
+12. Speicherdauer und Löschung
+Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Verarbeitungszweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen.
+Nach Wegfall des Verarbeitungszwecks werden die Daten gelöscht oder anonymisiert, sofern keine gesetzlichen Gründe entgegenstehen.
+Konkrete Löschfristen:
+* Benutzerkonten: 2 Monate
+* Serverprotokolle: 2 Monate
+* Supportanfragen: 2 Wochen
+* KI-Eingaben und Projektdateien: maximal 2 Monate
+13. Rechte betroffener Personen
+Betroffene Personen haben unter den jeweiligen gesetzlichen Voraussetzungen folgende Rechte:
+* Auskunft gemäß Art. 15 DSGVO
+* Berichtigung gemäß Art. 16 DSGVO
+* Löschung gemäß Art. 17 DSGVO
+* Einschränkung der Verarbeitung gemäß Art. 18 DSGVO
+* Datenübertragbarkeit gemäß Art. 20 DSGVO
+* Widerspruch gemäß Art. 21 DSGVO
+* Widerruf erteilter Einwilligungen gemäß Art. 7 DSGVO
+* Beschwerde bei einer Datenschutzaufsichtsbehörde gemäß Art. 77 DSGVO
+14. Datenschutzaufsichtsbehörde
+Der Hamburgische Beauftragte für Datenschutz und Informationsfreiheit (HmbBfDI)
+Website: https://datenschutz-hamburg.de
+15. Datensicherheit
+BenConnect setzt angemessene technische und organisatorische Maßnahmen zum Schutz personenbezogener Daten gemäß Art. 32 DSGVO ein.
+Die Sicherheitsmaßnahmen werden entsprechend den technischen Möglichkeiten und bestehenden Risiken weiterentwickelt.
+16. Änderungen der Datenschutzerklärung
+Diese Datenschutzerklärung wird bei Änderungen der Plattform, der eingesetzten Dienstleister oder der gesetzlichen Anforderungen entsprechend angepasst.

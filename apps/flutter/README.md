@@ -14,7 +14,8 @@ Die Buchungsregeln prüft weiterhin der Server.
 Noch offen: Registrierung, Verifizierung, Passwort-Reset, Biometrie,
 Schulgruppen und Gruppenverwaltung, Partnerportal, Adminbereich, integrierter
 Kalender, Push, Profileinstellungen, Kontolöschung, vollständige Übersetzungen,
-rechtliche Seiten und Store-Freigaben. Diese Oberflächen werden nicht als vorhanden
+Store-Freigaben. Impressum, Datenschutz und Nutzungsbedingungen sind als lokale
+deutsche Texte vor und nach Anmeldung verfügbar. Die übrigen Oberflächen werden nicht als vorhanden
 vorgegeben. Ein produktiver Rollout ist bis zu ihrer Umsetzung und erfolgreichen
 Gerätetests nicht freigegeben.
 

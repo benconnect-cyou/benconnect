@@ -1,0 +1,128 @@
+Allgemeine Nutzungsbedingungen
+Stand: 15. Dezember 2026
+§ 1 Geltungsbereich
+Diese Nutzungsbedingungen gelten für die Nutzung von BenConnect einschließlich der zugehörigen Webseiten, Anwendungen, Subdomains und digitalen Dienste.
+Hierzu gehören insbesondere:
+* Lerngruppen-Finder
+* BenCode
+* Coding Studio
+* Tutorensystem
+* Umfragen
+* Raumvermittlung
+* Kommunikationsfunktionen
+* KI-gestützte Werkzeuge
+* Website-Hosting
+* Weitere bereitgestellte Bildungsangebote
+§ 2 Gegenstand der Plattform
+BenConnect stellt eine digitale Infrastruktur zur Organisation und Vermittlung von Bildungsangeboten und Lerngruppen bereit.
+Sofern nicht ausdrücklich anders vereinbart, ist BenConnect nicht selbst Veranstalter der von unabhängigen Tutoren angebotenen Lerngruppen oder Unterrichtseinheiten.
+Ein schulischer Abschluss, eine bestimmte Leistungsverbesserung oder ein konkreter Lernerfolg wird nicht garantiert.
+§ 3 Registrierung und Benutzerkonten
+Nutzer sind verpflichtet, bei der Registrierung erforderliche Angaben wahrheitsgemäß zu machen.
+Zugangsdaten sind vertraulich zu behandeln und vor unberechtigtem Zugriff zu schützen.
+Benutzerkonten dürfen nicht ohne Zustimmung des Betreibers an andere Personen übertragen werden.
+Bei minderjährigen Nutzern ist die Zustimmung der gesetzlichen Vertreter einzuholen, soweit diese gesetzlich erforderlich ist.
+§ 4 Pflichten der Nutzer
+Nutzer verpflichten sich zu einem respektvollen, verantwortungsvollen und gesetzeskonformen Umgang mit der Plattform.
+Insbesondere untersagt sind:
+* Beleidigungen, Mobbing und Diskriminierung
+* Bedrohungen und Belästigungen
+* Veröffentlichung rechtswidriger Inhalte
+* Unberechtigte Weitergabe personenbezogener Daten
+* Verletzungen von Urheberrechten
+* Manipulation von Benutzerkonten und Berechtigungen
+* Verbreitung von Schadsoftware
+* Unberechtigte Zugriffe auf Systeme
+* Missbrauch von KI-Funktionen
+* Umgehung technischer Nutzungsbeschränkungen
+§ 5 Verantwortung und Haftung der Tutoren
+Tutoren, die eigenständig Lerngruppen, Unterrichtseinheiten, Veranstaltungen oder sonstige Bildungsangebote über BenConnect organisieren, sind für die ordnungsgemäße Durchführung ihrer eigenen Angebote verantwortlich.
+Die Verantwortung der Tutoren umfasst insbesondere:
+1. Die Planung und Durchführung ihrer Lernangebote.
+2. Die fachliche Richtigkeit ihrer selbst bereitgestellten Inhalte.
+3. Die Einhaltung geltender gesetzlicher Vorschriften.
+4. Die Beachtung von Jugendschutzbestimmungen.
+5. Die Einhaltung datenschutzrechtlicher Anforderungen.
+6. Den respektvollen Umgang mit Teilnehmern.
+7. Die Einhaltung bestehender Aufsichts- und Verkehrssicherungspflichten.
+8. Die Beachtung der Hausordnung genutzter Einrichtungen.
+9. Die Einholung erforderlicher Genehmigungen und Zustimmungen.
+10. Den verantwortungsvollen Umgang mit bereitgestellten Räumen, Geräten und Materialien.
+Tutoren haften nach den gesetzlichen Vorschriften für Schäden, die sie durch eigenes schuldhaftes Handeln oder Unterlassen verursachen.
+Dies kann insbesondere Personen-, Sach- und Vermögensschäden betreffen.
+Eine Haftung für das Verhalten anderer Teilnehmer besteht nur, soweit hierfür eine gesetzliche oder wirksam übernommene Verantwortung besteht.
+Die gesetzliche Haftung von BenConnect bleibt unberührt.
+§ 6 Aufsichtspflicht und Minderjährigenschutz
+Die bloße Bereitstellung einer digitalen Vermittlungsplattform begründet grundsätzlich keine Übernahme der Aufsichtspflicht durch BenConnect.
+Wer bei einer Lerngruppe oder Veranstaltung die Aufsichtspflicht übernimmt, muss vor Beginn des Angebots eindeutig geklärt werden.
+Tutoren dürfen eine Aufsichtspflicht nur übernehmen, wenn sie hierfür geeignet und gegebenenfalls entsprechend berechtigt sind.
+Bei schulischen Veranstaltungen bleiben die gesetzlichen und schulrechtlichen Zuständigkeiten der Schule unberührt.
+Minderjährige Tutoren dürfen keine Aufgaben übernehmen, für die ihnen die erforderliche rechtliche Befugnis oder persönliche Eignung fehlt.
+§ 7 Nutzung von Räumen und Einrichtungen
+Wer über BenConnect einen Raum organisiert oder reserviert, ist verpflichtet, die Nutzungsbedingungen des jeweiligen Raumgebers einzuhalten.
+Tutoren und Teilnehmer müssen Räume, Einrichtungen und bereitgestellte Materialien sorgfältig behandeln.
+Für schuldhaft verursachte Schäden haften die jeweils verantwortlichen Personen nach den gesetzlichen Vorschriften.
+BenConnect ist nicht automatisch Vertragspartner einer externen Raumreservierung.
+§ 8 Nutzung von BenCode und Coding Studio
+BenCode und Coding Studio dienen der Vermittlung und praktischen Anwendung von Programmierkenntnissen.
+Nutzer sind für die von ihnen erstellten, hochgeladenen oder veröffentlichten Inhalte verantwortlich.
+Die Erstellung, Verbreitung oder Bereitstellung rechtswidriger Software ist untersagt.
+Nutzer dürfen keine fremden Zugangsdaten, vertraulichen Informationen oder personenbezogenen Daten ohne entsprechende Berechtigung verarbeiten.
+§ 9 Künstliche Intelligenz
+KI-generierte Inhalte können unvollständig, fehlerhaft oder sicherheitsrelevant sein.
+Nutzer und Tutoren sind verpflichtet, KI-generierte Ergebnisse vor einer Weiterverwendung angemessen zu überprüfen.
+KI-Ausgaben stellen keine verbindliche fachliche, rechtliche oder medizinische Beratung dar.
+Gesetzliche Ansprüche wegen mangelhafter digitaler Leistungen bleiben unberührt.
+§ 10 Kostenpflichtige Angebote und KI-Tokens
+BenConnect kann kostenlose und kostenpflichtige Funktionen anbieten.
+Vor Abschluss eines kostenpflichtigen Vertrags werden Nutzer über Preise, Leistungsumfang, Vertragslaufzeit und gegebenenfalls geltende Kündigungsbedingungen informiert.
+KI-Tokens können einer zeitlichen oder mengenmäßigen Nutzungsbeschränkung unterliegen.
+Eine konkrete Gültigkeitsdauer muss vor dem Erwerb transparent mitgeteilt und wirksam vereinbart werden.
+Gesetzliche Widerrufs-, Erstattungs- und Gewährleistungsrechte bleiben unberührt.
+§ 11 Website-Hosting und veröffentlichte Inhalte
+Nutzer können, sofern entsprechende Funktionen verfügbar sind, eigene Webseiten und digitale Projekte veröffentlichen.
+Für die Rechtmäßigkeit der selbst veröffentlichten Inhalte sind die jeweiligen Nutzer nach den gesetzlichen Vorschriften verantwortlich.
+Untersagt sind insbesondere rechtswidrige Inhalte, Phishing-Webseiten, Schadsoftware und betrügerische Angebote.
+BenConnect kann rechtswidrige Inhalte im Rahmen der geltenden gesetzlichen Bestimmungen entfernen oder den Zugang hierzu beschränken.
+§ 12 Urheberrecht und Nutzungsrechte
+Die Rechte an selbst erstellten Inhalten verbleiben grundsätzlich bei den jeweiligen Rechteinhabern.
+Durch das Hochladen von Inhalten räumen Nutzer BenConnect diejenigen einfachen Nutzungsrechte ein, die zur technischen Speicherung, Darstellung und Bereitstellung der gewählten Plattformfunktionen erforderlich sind.
+Eine darüber hinausgehende kommerzielle Verwertung erfolgt nicht ohne entsprechende Rechtsgrundlage oder gesonderte Vereinbarung.
+§ 13 Meldung rechtswidriger Inhalte
+Nutzer können rechtswidrige Inhalte, Verstöße gegen diese Nutzungsbedingungen oder unangemessenes Verhalten über die vorgesehenen Kontakt- und Meldefunktionen melden.
+BenConnect prüft entsprechende Meldungen und ergreift erforderliche und verhältnismäßige Maßnahmen.
+Gesetzliche Informations-, Begründungs- und Beschwerderechte bleiben unberührt.
+§ 14 Sperrung und Ausschluss
+Bei Verstößen gegen diese Nutzungsbedingungen kann BenConnect unter Berücksichtigung der Schwere des Verstoßes und der Interessen der Beteiligten folgende Maßnahmen ergreifen:
+* Verwarnung
+* Entfernung rechtswidriger Inhalte
+* Einschränkung einzelner Funktionen
+* Vorübergehende Kontosperrung
+* Dauerhafter Ausschluss
+Gesetzlich erforderliche Begründungen und Beschwerdemöglichkeiten werden berücksichtigt.
+§ 15 Verfügbarkeit der Plattform
+BenConnect bemüht sich um einen zuverlässigen und sicheren Betrieb der Plattform.
+Wartungsarbeiten, technische Störungen und notwendige Sicherheitsmaßnahmen können zu vorübergehenden Einschränkungen führen.
+Vertraglich zugesicherte Leistungen sowie gesetzliche Rechte bei Leistungsstörungen bleiben unberührt.
+§ 16 Haftung von BenConnect
+BenConnect haftet unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit nach den gesetzlichen Vorschriften.
+Bei leicht fahrlässiger Verletzung wesentlicher Vertragspflichten ist die Haftung, soweit gesetzlich zulässig, auf den vertragstypischen, vorhersehbaren Schaden begrenzt.
+Zwingende gesetzliche Haftungsbestimmungen, insbesondere hinsichtlich digitaler Produkte, bleiben unberührt.
+BenConnect haftet nicht allein aufgrund der Vermittlung eines unabhängigen Lernangebots für sämtliche Handlungen des jeweiligen Tutors.
+Eine eigene gesetzliche oder vertragliche Verantwortlichkeit von BenConnect bleibt bestehen.
+§ 17 Beendigung der Nutzung
+Nutzer können die Nutzung der Plattform beenden und die Löschung ihres Benutzerkontos beantragen.
+Bei kostenpflichtigen Angeboten gelten die jeweils wirksam vereinbarten Vertragslaufzeiten und Kündigungsbedingungen.
+Gesetzliche Kündigungsrechte bleiben unberührt.
+§ 18 Änderungen der Nutzungsbedingungen
+BenConnect kann Änderungen dieser Nutzungsbedingungen vorschlagen, wenn dies aufgrund gesetzlicher, technischer oder organisatorischer Entwicklungen erforderlich ist.
+Änderungen bestehender Vertragsverhältnisse erfolgen nur unter Beachtung der gesetzlichen Voraussetzungen und gegebenenfalls nach Zustimmung der Nutzer.
+§ 19 Anwendbares Recht
+Es gilt das Recht der Bundesrepublik Deutschland.
+Zwingende Verbraucherschutzbestimmungen des Staates, in dem ein Verbraucher seinen gewöhnlichen Aufenthalt hat, bleiben unberührt.
+Der gesetzliche Gerichtsstand bleibt bestehen.
+§ 20 Kontakt
+BenConnect
+Betreiber: Benjamin Schröder
+Website: https://benconnect.cyou
+E-Mail: contact@benconnect.cyou
