@@ -19,3 +19,25 @@ Bei einer Wiederholung mit gleichem Schlüssel und Prompt liefert BenConnect den
 Setze `WEBSITE_AI_URL` auf die HTTPS-Adresse des Modelldienstes und `WEBSITE_AI_API_KEY` auf dessen serverseitigen Schlüssel. Der Dienst muss `POST` mit `Authorization: Bearer …` und dem JSON-Feld `prompt` akzeptieren. Er liefert innerhalb von 25 Sekunden JSON mit einem nicht leeren String im Feld `html`. Prompts sind auf 4.000 Zeichen und HTML-Entwürfe auf 200.000 Zeichen begrenzt. Ohne gültige Modellkonfiguration liefert ein neuer Auftrag `503 model_unavailable`.
 
 Der Modelldienst erhält den eingegebenen Prompt. Verwende dafür Inhalte ohne Personen- oder Betriebsdaten. BenConnect speichert fertige Entwürfe für Wiederholungsanfragen des jeweiligen Kontos. Behandle das generierte HTML im Client als unvertrauenswürdige Eingabe und zeige Vorschauen ausschließlich isoliert an.
+
+## Native App: allgemeine Lerngruppen
+
+Die Flutter-App verwendet zusätzlich `GET /api/v1/groups?q=`, `POST /api/v1/groups`,
+`POST /api/v1/groups/{id}/join`, `POST /api/v1/groups/{id}/leave` und
+`POST /api/v1/groups/{id}/delete` für eigene Gruppen.
+Diese Endpunkte setzen eine verifizierte Sitzung voraus. POST verlangt die konfigurierte
+Origin. Schulgebundene Gruppen werden bewusst nicht über diese allgemeine Liste
+freigegeben. Der Server prüft Kapazität und Eigentümerrolle transaktional.
+Die vollständigen Eingaben und Statuscodes stehen in `docs/openapi.yaml`.
+
+## Dart-Webserver: native Anmeldung
+
+Wenn `/api/auth/*` (Better Auth auf Next.js) nicht verfügbar ist, verwendet
+BenConnect Flutter auf dem Dart-Webserver `GET /api/v1/auth/session`,
+`POST /api/v1/auth/sign-in` und `POST /api/v1/auth/sign-out`.
+Der Dart-Webserver setzt dabei denselben signierten Sitzungscookie, den seine
+Website verwendet. Anmeldung ist auf zehn Versuche pro Minute und Client
+begrenzt; POST verlangt `APP_ORIGIN` als Origin. Nur verifizierte Konten erhalten
+eine Sitzung. Diese Endpunkte gibt es nicht in der Next.js-Implementierung;
+Clients erkennen sie am 404-Fallback. Eingaben und Statuscodes sind in
+`docs/openapi.yaml` dokumentiert.

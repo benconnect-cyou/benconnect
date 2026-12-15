@@ -16,7 +16,7 @@ paths:
           name: q
           schema: { type: string, maxLength: 80 }
       responses:
-        '200': { description: Verifizierte aktive Räume mit freigegebenen Zeitfenstern }
+        '200': { description: Verifizierte aktive Räume mit freien einstündigen Zeitfenstern ohne überlappende Reservierung }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /bookings:
     get:
@@ -126,6 +126,114 @@ paths:
         '422': { description: Ungültiger Generierungsauftrag }
         '502': { description: Generierung fehlgeschlagen, Punkt erstattet }
         '503': { description: Modelldienst nicht konfiguriert oder Dienst vorübergehend nicht verfügbar }
+  /groups:
+    get:
+      operationId: listPublicGroups
+      description: Allgemeine Lerngruppen; Schulgruppen bleiben auf ihre Schulmitgliedschaft beschränkt und werden hier nicht ausgegeben.
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200': { description: Höchstens 50 Gruppen mit Mitgliederzahl und eigener Mitgliedschaft }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createPublicGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, description, subject, capacity]
+              properties:
+                name: { type: string, minLength: 3, maxLength: 80 }
+                description: { type: string, minLength: 10, maxLength: 1000 }
+                subject: { type: string, minLength: 2, maxLength: 60 }
+                capacity: { type: integer, minimum: 2, maximum: 50 }
+      responses:
+        '201': { description: Allgemeine Lerngruppe erstellt; das Konto ist Eigentümer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '422': { description: Ungültige Eingabe }
+  /groups/{id}/join:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: joinPublicGroup
+      responses:
+        '204': { description: Mitgliedschaft hergestellt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Allgemeine Gruppe nicht gefunden }
+        '409': { description: Gruppe voll }
+  /groups/{id}/leave:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: leavePublicGroup
+      responses:
+        '204': { description: Mitgliedschaft beendet }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Allgemeine Gruppe nicht gefunden }
+        '409': { description: Eigentümer kann nicht austreten }
+  /groups/{id}/delete:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: deletePublicGroup
+      description: Nur das Eigentümerkonto kann eine allgemeine Lerngruppe und ihre Mitgliedschaften löschen.
+      responses:
+        '204': { description: Gruppe gelöscht }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Gruppe nicht gefunden oder keine Eigentümerberechtigung }
+  /auth/session:
+    get:
+      security:
+        - session: []
+      operationId: getDartSession
+      description: Dart-Webserver-Fallback für native Clients. Next.js verwendet Better Auth.
+      responses:
+        '200': { description: Verifiziertes Konto als user-Objekt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/sign-in:
+    post:
+      security: []
+      operationId: signInDart
+      description: Dart-Webserver-Fallback; setzt dieselbe signierte Sitzung wie die Website.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200': { description: Verifiziertes Konto angemeldet }
+        '401': { description: Ungültige Zugangsdaten }
+        '403': { description: Unzulässige Origin }
+        '429': { description: Zu viele Anmeldeversuche }
+  /auth/sign-out:
+    post:
+      operationId: signOutDart
+      description: Löscht die aktuelle Sitzung und den Sitzungscookie.
+      responses:
+        '204': { description: Abgemeldet }
+        '403': { description: Unzulässige Origin }
 components:
   securitySchemes:
     session:

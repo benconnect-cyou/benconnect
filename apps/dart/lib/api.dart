@@ -81,6 +81,12 @@ Future<ApiResult> handleApi(HttpRequest request, DataStore store, UserAccount us
         _ => apiError('invalid_group', 422),
       };
     }
+    if (id != null && validUuid(id) && action == 'delete') {
+      final result = await store.deleteGroup(user.id, id);
+      return result == 'deleted'
+          ? (status: 204, body: null)
+          : apiError('group_not_found', 404);
+    }
   }
   if (request.method == 'POST' && resource == 'website-ai' && action == null) {
     if (id == 'tutors') {
