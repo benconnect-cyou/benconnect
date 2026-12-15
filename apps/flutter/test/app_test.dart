@@ -56,10 +56,17 @@ class NextBackendApi extends BenConnectApi {
 
 class GroupsApi extends BenConnectApi {
   Map<String, dynamic>? created;
+  String? deletedId;
+  final owned = <Map<String, dynamic>>[];
   @override
-  Future<List<Map<String, dynamic>>> groups([String query = '']) async => [];
+  Future<List<Map<String, dynamic>>> groups([String query = '']) async => owned;
   @override
   Future<void> createGroup(Map<String, dynamic> input) async { created = input; }
+  @override
+  Future<void> deleteGroup(String id) async {
+    deletedId = id;
+    owned.removeWhere((group) => group['id'] == id);
+  }
 }
 
 void main() {
@@ -122,5 +129,25 @@ void main() {
       'name': 'Mathe Club', 'subject': 'Mathematik',
       'description': 'Wir lernen gemeinsam Algebra.', 'capacity': 12,
     });
+  });
+
+  testWidgets('owner confirms deletion before a group disappears', (tester) async {
+    final api = GroupsApi();
+    api.owned.add({
+      'id': '123e4567-e89b-42d3-a456-426614174000', 'name': 'Mathe Club',
+      'subject': 'Mathematik', 'description': 'Gemeinsam Mathe lernen',
+      'members': 1, 'capacity': 10, 'owner': true, 'joined': true,
+    });
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: GroupsPage(api: api))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Gruppenaktionen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gruppe löschen'));
+    await tester.pumpAndSettle();
+    expect(api.deletedId, isNull);
+    await tester.tap(find.text('Löschen'));
+    await tester.pumpAndSettle();
+    expect(api.deletedId, '123e4567-e89b-42d3-a456-426614174000');
+    expect(find.text('Keine Gruppen gefunden.'), findsOneWidget);
   });
 }

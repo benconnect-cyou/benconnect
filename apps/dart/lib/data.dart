@@ -1354,8 +1354,17 @@ class DataStore {
     final result = <Map<String, dynamic>>[];
     for (final room in visible) {
       final slots = await rows('''
-        SELECT start, "end" FROM "RoomAvailability"
-        WHERE "roomId" = @roomId AND "end" > now() ORDER BY start, id
+        SELECT DISTINCT slot AS start, slot + interval '1 hour' AS "end"
+        FROM "RoomAvailability" a
+        CROSS JOIN LATERAL generate_series(
+          a.start, a."end" - interval '1 hour', interval '1 hour') slot
+        WHERE a."roomId" = @roomId AND slot > now() AND
+          slot <= now() + interval '60 days' AND NOT EXISTS (
+            SELECT 1 FROM "RoomBooking" b
+            WHERE b."roomId" = a."roomId" AND b.status IN ('CONFIRMED', 'HELD')
+              AND b.start < slot + interval '1 hour' AND b."end" > slot
+          )
+        ORDER BY start LIMIT 500
       ''', {'roomId': room['id']});
       result.add({
         'id': room['id'], 'name': room['name'], 'location': room['location'],

@@ -23,7 +23,8 @@ Der Modelldienst erhält den eingegebenen Prompt. Verwende dafür Inhalte ohne P
 ## Native App: allgemeine Lerngruppen
 
 Die Flutter-App verwendet zusätzlich `GET /api/v1/groups?q=`, `POST /api/v1/groups`,
-`POST /api/v1/groups/{id}/join` und `POST /api/v1/groups/{id}/leave`.
+`POST /api/v1/groups/{id}/join`, `POST /api/v1/groups/{id}/leave` und
+`POST /api/v1/groups/{id}/delete` für eigene Gruppen.
 Diese Endpunkte setzen eine verifizierte Sitzung voraus. POST verlangt die konfigurierte
 Origin. Schulgebundene Gruppen werden bewusst nicht über diese allgemeine Liste
 freigegeben. Der Server prüft Kapazität und Eigentümerrolle transaktional.

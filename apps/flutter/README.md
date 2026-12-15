@@ -7,7 +7,8 @@ Native Flutter-Oberfläche für bestehende BenConnect-Konten. Der Code liegt unt
 
 Implementiert: Anmeldung mit bestehendem Better-Auth-Konto, verschlüsselt gespeicherter
 Sitzungscookie, automatische Sitzungsprüfung, Abmeldung, Dashboard, allgemeine
-Lerngruppen (Suche, Erstellen, Beitreten, Verlassen), Raumliste und Verfügbarkeiten,
+Lerngruppen (Suche, Erstellen, Beitreten, Verlassen, eigene Gruppen löschen),
+Raumliste und freie einstündige Zeitfenster,
 Buchung und Stornierung, Buchungsliste, responsive Seitenleiste und untere Navigation.
 Die Buchungsregeln prüft weiterhin der Server.
 

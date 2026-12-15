@@ -151,6 +151,9 @@ class BenConnectApi {
   Future<void> createGroup(Map<String, dynamic> input) =>
       request('POST', '/api/v1/groups', body: input).then((_) {});
 
+  Future<void> deleteGroup(String id) =>
+      request('POST', '/api/v1/groups/$id/delete').then((_) {});
+
   Future<Map<String, dynamic>> createBooking(Map<String, dynamic> input) async =>
       Map<String, dynamic>.from(await request('POST', '/api/v1/bookings', body: input) as Map);
 

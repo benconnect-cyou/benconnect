@@ -272,6 +272,23 @@ class GroupsPage extends StatefulWidget {
 class _GroupsPageState extends State<GroupsPage> {
   String query = '';
   int revision = 0;
+  Future<void> deleteGroup(Map<String, dynamic> group) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Lerngruppe löschen?'),
+      content: Text('„${group['name']}“ und alle Mitgliedschaften werden dauerhaft gelöscht.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Löschen')),
+      ],
+    ));
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.api.deleteGroup('${group['id']}');
+      if (mounted) setState(() => revision++);
+    } catch (cause) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
+    }
+  }
   Future<void> createGroup() async {
     final created = await showDialog<bool>(context: context,
       builder: (_) => GroupCreateDialog(api: widget.api));
@@ -299,7 +316,11 @@ class _GroupsPageState extends State<GroupsPage> {
           title: Text('${item['name'] ?? ''}'),
           subtitle: Text('${item['subject'] ?? ''} · ${item['members'] ?? 0}/${item['capacity'] ?? 0} Mitglieder\n${item['description'] ?? ''}'),
           isThreeLine: true,
-          trailing: item['owner'] == true ? const Icon(Icons.verified_outlined) : TextButton(onPressed: () async {
+          trailing: item['owner'] == true ? PopupMenuButton<String>(
+            tooltip: 'Gruppenaktionen',
+            onSelected: (action) { if (action == 'delete') deleteGroup(item); },
+            itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Gruppe löschen'))],
+          ) : TextButton(onPressed: () async {
             try {
               await widget.api.changeMembership('${item['id']}', !joined);
               if (context.mounted) {

@@ -16,7 +16,7 @@ paths:
           name: q
           schema: { type: string, maxLength: 80 }
       responses:
-        '200': { description: Verifizierte aktive Räume mit freigegebenen Zeitfenstern }
+        '200': { description: Verifizierte aktive Räume mit freien einstündigen Zeitfenstern ohne überlappende Reservierung }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /bookings:
     get:
@@ -183,6 +183,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: Allgemeine Gruppe nicht gefunden }
         '409': { description: Eigentümer kann nicht austreten }
+  /groups/{id}/delete:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: deletePublicGroup
+      description: Nur das Eigentümerkonto kann eine allgemeine Lerngruppe und ihre Mitgliedschaften löschen.
+      responses:
+        '204': { description: Gruppe gelöscht }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Gruppe nicht gefunden oder keine Eigentümerberechtigung }
   /auth/session:
     get:
       security:
