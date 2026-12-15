@@ -198,6 +198,10 @@ String message(Object cause) {
       'room_unavailable' || 'booking_conflict' => 'Dieser Zeitraum ist nicht mehr frei.',
       'full' => 'Diese Gruppe ist voll.',
       'invalid_group' => 'Bitte prüfe Name, Fach, Beschreibung und Anzahl der Plätze.',
+      'guardianEmail' => 'Bitte gib eine gültige E-Mail-Adresse eines Sorgeberechtigten an.',
+      'mailUnavailable' => 'Die Zustimmungs-E-Mail konnte nicht versendet werden. Bitte versuche es später erneut.',
+      'exists' => 'Für dein Konto liegt bereits eine Tutor-Bewerbung vor.',
+      'invalid' => 'Bitte prüfe Geburtsdatum und Zustimmungen.',
       _ => 'Anfrage fehlgeschlagen (${cause.code}).',
     };
   }
@@ -587,6 +591,14 @@ class SettingsPage extends StatelessWidget {
     const Divider(),
     ListTile(leading: const Icon(Icons.language), title: const Text('API'), subtitle: Text(api.baseUrl.toString())),
     const ListTile(leading: Icon(Icons.info_outline), title: Text('Version'), subtitle: Text('0.1.0+1')),
+    ListTile(
+      leading: const Icon(Icons.school_outlined),
+      title: const Text('Als Tutor bewerben'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => TutorApplicationPage(api: api),
+      )),
+    ),
     const Divider(),
     for (final entry in const [
       ('Impressum', 'imprint'),
@@ -606,6 +618,118 @@ class SettingsPage extends StatelessWidget {
       onSignedOut();
     }, icon: const Icon(Icons.logout), label: const Text('Abmelden')),
   ]));
+}
+
+class TutorApplicationPage extends StatefulWidget {
+  const TutorApplicationPage({required this.api, super.key});
+  final BenConnectApi api;
+  @override
+  State<TutorApplicationPage> createState() => _TutorApplicationPageState();
+}
+
+class _TutorApplicationPageState extends State<TutorApplicationPage> {
+  final guardianEmail = TextEditingController();
+  final guardianFocus = FocusNode();
+  DateTime? birthDate;
+  bool acceptTerms = false;
+  bool acceptAgreement = false;
+  bool busy = false;
+  String? error;
+  String? result;
+
+  @override
+  void dispose() { guardianEmail.dispose(); guardianFocus.dispose(); super.dispose(); }
+
+  bool get under18 {
+    if (birthDate == null) return false;
+    final today = DateTime.now();
+    final eighteenth = DateTime(birthDate!.year + 18, birthDate!.month, birthDate!.day);
+    return today.isBefore(eighteenth);
+  }
+
+  Future<void> submit() async {
+    if (birthDate == null || !acceptTerms || !acceptAgreement) {
+      setState(() => error = 'Bitte wähle dein Geburtsdatum und bestätige beide Texte.');
+      return;
+    }
+    if (under18 && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(guardianEmail.text.trim())) {
+      setState(() => error = 'Bitte gib eine gültige E-Mail-Adresse eines Sorgeberechtigten an.');
+      return;
+    }
+    setState(() { busy = true; error = null; });
+    try {
+      final date = birthDate!;
+      final value = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      final outcome = await widget.api.applyAsTutor(
+        birthDate: value, guardianEmail: under18 ? guardianEmail.text.trim() : null);
+      if (mounted) setState(() => result = outcome);
+    } catch (cause) {
+      if (mounted) setState(() => error = message(cause));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Als Tutor bewerben')),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 620),
+      child: ListView(padding: const EdgeInsets.all(20), children: [
+        if (result != null) ...[
+          const Icon(Icons.check_circle_outline, size: 48, color: brand),
+          const SizedBox(height: 12),
+          Text(result == 'sent'
+              ? 'Die Zustimmungsanfrage wurde per E-Mail verschickt.'
+              : 'Deine Bewerbung liegt der Verwaltung zur Prüfung vor.',
+            textAlign: TextAlign.center),
+        ] else ...[
+          Text('Tutor-Bewerbung', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          const Text('Für Minderjährige ist die Zustimmung eines Sorgeberechtigten erforderlich.'),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: busy ? null : () async {
+              final now = DateTime.now();
+              final selected = await showDatePicker(context: context,
+                initialDate: birthDate ?? DateTime(now.year - 16, now.month, now.day),
+                firstDate: DateTime(now.year - 120), lastDate: now);
+              if (selected != null && mounted) {
+                setState(() => birthDate = selected);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && under18) guardianFocus.requestFocus();
+                });
+              }
+            },
+            icon: const Icon(Icons.cake_outlined),
+            label: Text(birthDate == null ? 'Geburtsdatum wählen' : formatDate(birthDate)),
+          ),
+          if (under18) ...[
+            const SizedBox(height: 16),
+            TextField(controller: guardianEmail, focusNode: guardianFocus,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'E-Mail eines Sorgeberechtigten', border: OutlineInputBorder())),
+          ],
+          const SizedBox(height: 20),
+          CheckboxListTile(value: acceptTerms, onChanged: busy ? null : (value) => setState(() => acceptTerms = value ?? false),
+            title: const Text('Ich akzeptiere die Nutzungsbedingungen.'), controlAffinity: ListTileControlAffinity.leading),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const LegalPage(title: 'Nutzungsbedingungen', document: 'terms'))),
+            child: const Text('Nutzungsbedingungen lesen')),
+          CheckboxListTile(value: acceptAgreement, onChanged: busy ? null : (value) => setState(() => acceptAgreement = value ?? false),
+            title: const Text('Ich akzeptiere die Tutorenvereinbarung.'), controlAffinity: ListTileControlAffinity.leading),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const LegalPage(title: 'Tutorenvereinbarung', document: 'tutor_agreement'))),
+            child: const Text('Tutorenvereinbarung lesen')),
+          if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: busy ? null : submit,
+            child: busy ? const CircularProgressIndicator() : const Text('Bewerbung abschicken')),
+        ],
+      ]),
+    ))),
+  );
 }
 
 class LegalPage extends StatelessWidget {

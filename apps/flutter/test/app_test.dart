@@ -150,4 +150,26 @@ void main() {
     expect(api.deletedId, '123e4567-e89b-42d3-a456-426614174000');
     expect(find.text('Keine Gruppen gefunden.'), findsOneWidget);
   });
+
+  testWidgets('tutor application requires birth date and both agreements', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: TutorApplicationPage(api: FakeApi())));
+    await tester.tap(find.text('Bewerbung abschicken'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bitte wähle dein Geburtsdatum und bestätige beide Texte.'), findsOneWidget);
+    await tester.tap(find.text('Tutorenvereinbarung lesen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tutorenvereinbarung'), findsOneWidget);
+  });
+
+  testWidgets('guardian email accepts input for a minor applicant', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: TutorApplicationPage(api: FakeApi())));
+    await tester.tap(find.text('Geburtsdatum wählen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final guardianField = find.widgetWithText(TextField, 'E-Mail eines Sorgeberechtigten');
+    expect(guardianField, findsOneWidget);
+    await tester.enterText(guardianField, 'eltern@example.test');
+    expect(find.text('eltern@example.test'), findsOneWidget);
+  });
 }

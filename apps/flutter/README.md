@@ -11,6 +11,8 @@ Lerngruppen (Suche, Erstellen, Beitreten, Verlassen, eigene Gruppen löschen),
 Raumliste und freie einstündige Zeitfenster,
 Buchung und Stornierung, Buchungsliste, responsive Seitenleiste und untere Navigation.
 Die Buchungsregeln prüft weiterhin der Server.
+Die Tutor-Bewerbung ist unter „Einstellungen“ verfügbar und verwendet den
+bestehenden Website-Endpunkt einschließlich Elternzustimmung für Minderjährige.
 
 Noch offen: Registrierung, Verifizierung, Passwort-Reset, Biometrie,
 Schulgruppen und Gruppenverwaltung, Partnerportal, Adminbereich, integrierter

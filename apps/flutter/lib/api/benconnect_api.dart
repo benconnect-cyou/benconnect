@@ -154,6 +154,34 @@ class BenConnectApi {
   Future<void> deleteGroup(String id) =>
       request('POST', '/api/v1/groups/$id/delete').then((_) {});
 
+  Future<String> applyAsTutor({required String birthDate, String? guardianEmail}) async {
+    if (_cookie == null) throw const ApiException('unauthenticated', 401);
+    final request = await _client.postUrl(baseUrl.resolve('/Tutor/apply'))
+        .timeout(const Duration(seconds: 10));
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.cookieHeader, _cookie!);
+    request.headers.set('Origin', baseUrl.origin);
+    request.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+    request.write(Uri(queryParameters: {
+      'birthDate': birthDate,
+      'guardianEmail': guardianEmail?.trim() ?? '',
+      'terms': 'accepted',
+      'agreement': '2026-12-15',
+    }).query);
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    await response.drain<void>().timeout(const Duration(seconds: 20));
+    if (response.statusCode == 303) {
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      final result = location == null ? null : Uri.parse(location).queryParameters['result'];
+      if (result == 'submitted' || result == 'sent') return result!;
+      if (result != null) throw ApiException(result, 422);
+    }
+    if (response.statusCode == 302 || response.statusCode == 401) {
+      throw const ApiException('unauthenticated', 401);
+    }
+    throw ApiException('http_${response.statusCode}', response.statusCode);
+  }
+
   Future<Map<String, dynamic>> createBooking(Map<String, dynamic> input) async =>
       Map<String, dynamic>.from(await request('POST', '/api/v1/bookings', body: input) as Map);
 
