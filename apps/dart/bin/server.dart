@@ -69,6 +69,10 @@ String loginLocation({String? next, String? status}) {
   }).toString();
 }
 
+String? apiBearerToken(HttpRequest request) =>
+  RegExp(r'^Bearer ([A-Za-z0-9_-]{43})$', caseSensitive: false)
+    .firstMatch(request.headers.value(HttpHeaders.authorizationHeader) ?? '')?.group(1);
+
 Future<void> main(List<String> args) async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
@@ -133,6 +137,101 @@ Future<void> main(List<String> args) async {
       response.headers.contentType = ContentType('application', 'xml', charset: 'utf-8');
       response.write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         '<url><loc>https://benconnect.cyou/</loc></url>${pages.map((page) => '<url><loc>https://benconnect.cyou/$page</loc></url>').join()}</urlset>');
+    } else if (path == '/api/v1/content' && request.method == 'GET') {
+      response.headers.contentType = ContentType.json;
+      response.write(encodeApi(content[english ? 'en' : 'de']));
+    } else if (path == '/api/v1/partners' && request.method == 'GET' && store != null) {
+      response.headers.contentType = ContentType.json;
+      response.write(encodeApi(await store.partnerProfiles()));
+    } else if (path.startsWith('/api/v1') && store == null) {
+      response.headers.contentType = ContentType.json;
+      response.statusCode = HttpStatus.serviceUnavailable;
+      response.write(encodeApi(apiError('unavailable', 503).body));
+    } else if (path.startsWith('/api/v1/native/auth/') && store != null) {
+      response.headers.contentType = ContentType.json;
+      response.headers.set('Cache-Control', 'no-store');
+      final bearer = apiBearerToken(request);
+      if (path == '/api/v1/native/auth/token' && request.method == 'POST') {
+        if (!allowAuthAttempt(authAttempts, request, 'native-sign-in', 10)) {
+          response.statusCode = HttpStatus.tooManyRequests;
+          response.write(encodeApi(apiError('rate_limited', 429).body));
+        } else {
+          Object? payload;
+          try { payload = await boundedJson(request, 4096); } catch (_) { payload = null; }
+          final fields = apiFields(payload);
+          if (fields == null || fields.length != 2 || fields['email'] == null ||
+              fields['password'] == null || fields['email']!.length > 254 ||
+              fields['password']!.length > 128) {
+            response.statusCode = HttpStatus.unprocessableEntity;
+            response.write(encodeApi(apiError('invalid_credentials', 422).body));
+          } else {
+            final session = await store.createAppSession(fields['email']!, fields['password']!,
+              userAgent: request.headers.value(HttpHeaders.userAgentHeader), native: true);
+            if (session == null) {
+              response.statusCode = HttpStatus.unauthorized;
+              response.write(encodeApi(apiError('invalid_credentials', 401).body));
+            } else {
+              response.write(encodeApi({'accessToken': session.token, 'tokenType': 'Bearer',
+                'expiresIn': 604800, 'user': {'id': session.user.id,
+                  'name': session.user.name, 'email': session.user.email,
+                  'isAdmin': session.user.isAdmin}}));
+            }
+          }
+        }
+      } else if (path == '/api/v1/native/auth/me' && request.method == 'GET') {
+        final user = bearer == null ? null : await store.userForNativeToken(bearer);
+        if (user == null) {
+          response.statusCode = HttpStatus.unauthorized;
+          response.write(encodeApi(apiError('unauthenticated', 401).body));
+        } else {
+          response.write(encodeApi({'user': {'id': user.id, 'name': user.name,
+            'email': user.email, 'isAdmin': user.isAdmin}}));
+        }
+      } else if (path == '/api/v1/native/auth/revoke' && request.method == 'POST') {
+        final user = bearer == null ? null : await store.userForNativeToken(bearer);
+        if (user == null) {
+          response.statusCode = HttpStatus.unauthorized;
+          response.write(encodeApi(apiError('unauthenticated', 401).body));
+        } else {
+          await store.revokeNativeToken(bearer!);
+          response.statusCode = HttpStatus.noContent;
+        }
+      } else if (request.method == 'POST' &&
+          {'/api/v1/native/auth/register/start', '/api/v1/native/auth/register/verify',
+           '/api/v1/native/auth/password/forgot', '/api/v1/native/auth/password/reset'}.contains(path)) {
+        final sendMail = path.endsWith('/start') || path.endsWith('/forgot');
+        if (sendMail && (!allowAuthAttempt(authAttempts, request, path, 5) || mail == null ||
+            path.endsWith('/start') && !registrationEnabled)) {
+          response.statusCode = mail == null || path.endsWith('/start') && !registrationEnabled
+            ? HttpStatus.serviceUnavailable : HttpStatus.tooManyRequests;
+          response.write(encodeApi(apiError(response.statusCode == 429 ? 'rate_limited' : 'unavailable',
+            response.statusCode).body));
+        } else {
+          Object? payload;
+          try { payload = await boundedJson(request, 4096); } catch (_) { payload = null; }
+          final fields = apiFields(payload);
+          if (fields == null) {
+            response.statusCode = HttpStatus.unprocessableEntity;
+            response.write(encodeApi(apiError('invalid_request', 422).body));
+          } else {
+            final result = switch (path) {
+              '/api/v1/native/auth/register/start' =>
+                await store.beginRegistration(fields, english, mail!),
+              '/api/v1/native/auth/register/verify' =>
+                await store.finishRegistration(fields),
+              '/api/v1/native/auth/password/forgot' =>
+                await store.requestPasswordReset(fields['email'] ?? '', english, mail!,
+                  Platform.environment['APP_ORIGIN'] ?? ''),
+              _ => await store.resetPassword(fields),
+            };
+            response.statusCode = result == 'invalid' ? HttpStatus.unprocessableEntity : 200;
+            response.write(encodeApi({'result': result}));
+          }
+        }
+      } else {
+        response.statusCode = HttpStatus.notFound;
+        response.write(encodeApi(apiError('not_found', 404).body));
+      }
     } else if (path.startsWith('/api/v1/auth/') && store != null) {
       response.headers.contentType = ContentType.json;
       response.headers.set('Cache-Control', 'private, no-store');
@@ -188,16 +287,25 @@ Future<void> main(List<String> args) async {
     } else if (path.startsWith('/api/v1') && store != null) {
       response.headers.contentType = ContentType.json;
       response.headers.set('Cache-Control', 'private, no-store');
-      if (request.method == 'POST' && request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
+      final authorization = request.headers.value(HttpHeaders.authorizationHeader);
+      final bearer = apiBearerToken(request);
+      if (authorization != null && bearer == null) {
+        response.statusCode = HttpStatus.unauthorized;
+        response.write(encodeApi(apiError('unauthenticated', 401).body));
+      } else if (request.method == 'POST' && bearer == null &&
+          request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
         response.statusCode = HttpStatus.forbidden;
         response.write(encodeApi(apiError('invalid_origin', 403).body));
       } else {
-        final user = await store.currentUser(request);
+        final user = bearer == null ? await store.currentUser(request) : await store.userForNativeToken(bearer);
         if (user == null) {
           response.statusCode = HttpStatus.unauthorized;
           response.write(encodeApi(apiError('unauthenticated', 401).body));
         } else {
-          final outcome = await handleApi(request, store, user);
+          final outcome = await handleApi(request, store, user,
+            sessionId: bearer == null ? await store.currentSessionId(request) :
+              await store.sessionIdForNativeToken(bearer),
+            allowNewAccounts: registrationEnabled && mail != null);
           response.statusCode = outcome.status;
           if (outcome.body != null) response.write(encodeApi(outcome.body));
         }

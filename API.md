@@ -1,6 +1,6 @@
 # API
 
-Die [OpenAPI-Datei](docs/openapi.yaml) beschreibt die derzeit implementierten Endpunkte. Sie verwenden die BenConnect-Sitzung. POST-Anfragen müssen die konfigurierte Origin übermitteln. Lokal kann der Cookie ohne HTTPS-Präfix ausgestellt werden.
+Die [OpenAPI-Datei](docs/openapi.yaml) beschreibt die Web-Endpunkte. Für iOS und macOS gibt es zusätzlich die [native API](docs/native-api.md) und ihre [OpenAPI-Spezifikation](docs/native-openapi.yaml) mit einem Bearer-Token. Webanfragen mit Sitzungscookie behalten die Origin-Prüfung; native Anfragen senden `Authorization: Bearer <token>`.
 
 Fehler enthalten `{"error":{"code":"…"}}`. Die Wiederholung einer Reservierungsanfrage verwendet denselben `requestKey` und dieselben Eingabedaten. Fehlgeschlagene externe Buchungen, OAuth-Clients, API-Schlüssel und Webhook-Verträge gehören zur späteren Partner-API.
 

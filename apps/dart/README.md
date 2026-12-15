@@ -31,3 +31,7 @@ dart run bin/worker.dart
 Für einen Rückfall `proxy_pass` in `/etc/nginx/sites-available/benconnect-preview` wieder auf `http://127.0.0.1:3001` setzen, `nginx -t` ausführen und nginx neu laden. Die unveränderte Konfiguration liegt in `/etc/nginx/sites-available/benconnect-preview.before-dart-20261213`. Danach den Next.js-Mailworker wieder aktivieren und den Dart-Mailworker stoppen. Die Datenbank wird von beiden Implementierungen gemeinsam verwendet.
 
 Die optionale Website-KI benötigt `WEBSITE_AI_URL` und `WEBSITE_AI_API_KEY`. Ohne diese Konfiguration meldet der API-Endpunkt `model_unavailable`; dies war auch beim zuletzt veröffentlichten Next.js-Build nicht freigeschaltet.
+
+## Native Apps
+
+Die [API für iOS und macOS](../../docs/native-api.md) verwendet widerrufbare Bearer-Sitzungen und stellt Profil, Lerngruppen, Räume, Buchungen, Schulen, Raumpartner und Verwaltung als JSON bereit. Die [OpenAPI-Spezifikation](../../docs/native-openapi.yaml) enthält die Endpunkte. Der Browser verwendet weiterhin Session-Cookies und die Origin-Prüfung.

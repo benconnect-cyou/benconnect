@@ -52,6 +52,11 @@ class DataStore {
   Future<UserAccount?> currentUser(HttpRequest request) async {
     final token = sessionToken(request);
     if (token == null) return null;
+    return userForToken(token);
+  }
+
+  Future<UserAccount?> userForToken(String token) async {
+    if (token.isEmpty || token.length > 128) return null;
     final result = await rows('''
       SELECT u.id, u.name, u.email, u."isAdmin"
       FROM "Session" s JOIN "User" u ON u.id = s."userId"
@@ -64,7 +69,21 @@ class DataStore {
       email: user['email'] as String, isAdmin: user['isAdmin'] as bool);
   }
 
+  String nativeTokenDigest(String token) =>
+    'native:${sha256.convert(utf8.encode(token))}';
+
+  Future<UserAccount?> userForNativeToken(String token) =>
+    userForToken(nativeTokenDigest(token));
+
   Future<UserAccount?> signIn(String email, String password, HttpResponse response) async {
+    final session = await createAppSession(email, password);
+    if (session == null) return null;
+    setSessionCookie(response, session.token);
+    return session.user;
+  }
+
+  Future<({UserAccount user, String token})?> createAppSession(String email, String password,
+      {String? userAgent, bool native = false}) async {
     final result = await rows('''
       SELECT u.id, u.name, u.email, u."isAdmin", a.password
       FROM "User" u JOIN "Account" a ON a."userId" = u.id AND a."providerId" = 'credential'
@@ -77,12 +96,21 @@ class DataStore {
     final user = result.first;
     final token = _randomToken(32);
     await rows('''
-      INSERT INTO "Session" (id, token, "expiresAt", "createdAt", "updatedAt", "userId")
-      VALUES (@id, @token, now() + interval '7 days', now(), now(), @userId)
-    ''', {'id': _uuid(), 'token': token, 'userId': user['id']});
-    setSessionCookie(response, token);
-    return (id: user['id'] as String, name: user['name'] as String,
-      email: user['email'] as String, isAdmin: user['isAdmin'] as bool);
+      INSERT INTO "Session" (id, token, "expiresAt", "createdAt", "updatedAt", "userId", "userAgent")
+      VALUES (@id, @token, now() + interval '7 days', now(), now(), @userId, @userAgent)
+    ''', {'id': _uuid(), 'token': native ? nativeTokenDigest(token) : token, 'userId': user['id'],
+      'userAgent': userAgent == null ? null : userAgent.substring(0, userAgent.length > 256 ? 256 : userAgent.length)});
+    return (user: (id: user['id'] as String, name: user['name'] as String,
+      email: user['email'] as String, isAdmin: user['isAdmin'] as bool), token: token);
+  }
+
+  Future<void> revokeNativeToken(String token) => rows(
+    'DELETE FROM "Session" WHERE token = @token', {'token': nativeTokenDigest(token)}).then((_) {});
+
+  Future<String?> sessionIdForNativeToken(String token) async {
+    final result = await rows('SELECT id FROM "Session" WHERE token = @token AND "expiresAt" > now() LIMIT 1',
+      {'token': nativeTokenDigest(token)});
+    return result.isEmpty ? null : result.first['id'] as String;
   }
 
   Future<String> beginRegistration(Map<String, String> fields, bool en, MailService mail) async {
@@ -1373,6 +1401,24 @@ class DataStore {
       });
     }
     return result;
+  }
+
+  Future<Map<String, dynamic>?> apiRoom(String id) async {
+    if (!_isUuid(id)) return null;
+    final visible = await rows('''
+      SELECT r.id, r.name, r.location, r.capacity, r.access, p.name AS "providerName"
+      FROM "Room" r JOIN "RoomProvider" p ON p.id = r."providerId"
+      WHERE r.id = @id AND r.active = true AND p.verified = true LIMIT 1
+    ''', {'id': id});
+    if (visible.isEmpty) return null;
+    final room = visible.first;
+    final slots = await rows('''
+      SELECT start, "end" FROM "RoomAvailability"
+      WHERE "roomId" = @id AND "end" > now() ORDER BY start, id
+    ''', {'id': id});
+    return {'id': room['id'], 'name': room['name'], 'location': room['location'],
+      'capacity': room['capacity'], 'access': room['access'],
+      'provider': {'name': room['providerName']}, 'availability': slots};
   }
 
   Future<List<Map<String, dynamic>>> apiBookings(String userId, [String? id]) => rows('''

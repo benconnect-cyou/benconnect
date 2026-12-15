@@ -1,0 +1,216 @@
+openapi: 3.1.0
+info:
+  title: BenConnect API für iOS und macOS
+  version: 1.0.0
+  description: Native JSON-API mit sieben Tage gültigen, widerrufbaren Bearer-Sitzungen.
+servers:
+  - url: https://benconnect.cyou/api/v1
+security:
+  - bearer: []
+paths:
+  /native/auth/token:
+    post:
+      operationId: createNativeSession
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Neue Sitzung
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, tokenType, expiresIn, user]
+                properties:
+                  accessToken: { type: string }
+                  tokenType: { type: string, const: Bearer }
+                  expiresIn: { type: integer, const: 604800 }
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /native/auth/me:
+    get: { operationId: getNativeSession, responses: { '200': { $ref: '#/components/responses/Ok' }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /native/auth/revoke:
+    post: { operationId: revokeNativeSession, responses: { '204': { description: Sitzung widerrufen }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /native/auth/register/start:
+    post: { operationId: startNativeRegistration, security: [], requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /native/auth/register/verify:
+    post: { operationId: verifyNativeRegistration, security: [], requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /native/auth/password/forgot:
+    post: { operationId: requestNativePasswordReset, security: [], requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /native/auth/password/reset:
+    post: { operationId: resetNativePassword, security: [], requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /content:
+    get: { operationId: getPublicContent, security: [], parameters: [ { in: query, name: lang, schema: { type: string, enum: [de, en] } } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /partners:
+    get: { operationId: listPublicPartners, security: [], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /me:
+    get: { operationId: getMe, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /me/sessions:
+    get: { operationId: listMySessions, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /me/sessions/revoke:
+    post: { operationId: revokeOtherSession, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '204': { description: Sitzung widerrufen }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /me/name:
+    post: { operationId: changeMyName, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /me/password:
+    post: { operationId: changeMyPassword, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /dashboard:
+    get: { operationId: getDashboardSummary, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /calendar:
+    get: { operationId: getMyCalendar, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /groups:
+    get: { operationId: listGroups, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+    post: { operationId: createGroup, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '201': { $ref: '#/components/responses/Result' } } }
+  /groups/edit:
+    post: { operationId: editGroup, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /groups/delete:
+    post: { operationId: deleteGroup, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /groups/{id}/join:
+    post: { operationId: joinGroup, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Mitgliedschaft geändert } } }
+  /groups/{id}/leave:
+    post: { operationId: leaveGroup, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Mitgliedschaft geändert } } }
+  /rooms:
+    get: { operationId: listRooms, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /rooms/{id}:
+    get: { operationId: getRoom, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' }, '404': { $ref: '#/components/responses/NotFound' } } }
+  /rooms/{id}/options:
+    get: { operationId: getRoomBookingOptions, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /bookings:
+    get: { operationId: listMyBookings, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+    post: { operationId: createBooking, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '201': { $ref: '#/components/responses/Ok' }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /bookings/{id}:
+    get: { operationId: getMyBooking, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /bookings/{id}/cancel:
+    post: { operationId: cancelMyBooking, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Buchung storniert } } }
+  /schools:
+    get: { operationId: listMySchools, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/application:
+    get: { operationId: getMySchoolApplication, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/apply:
+    post: { operationId: submitSchoolApplication, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /schools/{id}:
+    get: { operationId: getMySchool, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/{id}/groups:
+    get: { operationId: listSchoolGroups, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/{id}/members:
+    get: { operationId: listSchoolMembers, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/{id}/classes:
+    get: { operationId: listSchoolClasses, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /schools/manage:
+    post: { operationId: manageSchool, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /schools/membership:
+    post: { operationId: changeSchoolGroupMembership, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /schools/classes/manage:
+    post: { operationId: manageSchoolClass, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /providers:
+    get: { operationId: listMyProviders, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /providers/application:
+    get: { operationId: getMyProviderApplication, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /providers/apply:
+    post: { operationId: submitProviderApplication, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /providers/{id}:
+    get: { operationId: getMyProvider, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /providers/{id}/rooms:
+    get: { operationId: listProviderRooms, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /providers/bookings/{number}:
+    get: { operationId: findProviderBooking, parameters: [ { in: path, name: number, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /providers/rooms/create:
+    post: { operationId: createProviderRoom, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '201': { $ref: '#/components/responses/Result' } } }
+  /providers/rooms/rename:
+    post: { operationId: renameProviderRoom, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /providers/rooms/deactivate:
+    post: { operationId: deactivateProviderRoom, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /providers/rooms/availability:
+    post: { operationId: addProviderAvailability, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /admin/users:
+    get: { operationId: listAdminUsers, responses: { '200': { $ref: '#/components/responses/Ok' }, '404': { $ref: '#/components/responses/NotFound' } } }
+  /admin/groups:
+    get: { operationId: listAdminGroups, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/providers:
+    get: { operationId: listAdminProviders, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/rooms:
+    get: { operationId: listAdminRooms, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/schools:
+    get: { operationId: listAdminSchools, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/bookings:
+    get: { operationId: listAdminBookings, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/applications:
+    get: { operationId: listAdminApplications, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/partners:
+    get: { operationId: listAdminPartnerProfiles, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /admin/manage:
+    post: { operationId: manageAdministration, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /admin/review:
+    post: { operationId: reviewApplication, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /admin/partners/manage:
+    post: { operationId: managePartnerProfile, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /admin/partners/logo:
+    post: { operationId: uploadPartnerLogo, requestBody: { $ref: '#/components/requestBodies/Logo' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /website-ai/tutors:
+    post: { operationId: registerWebsiteTutor, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /website-ai/balance:
+    get: { operationId: getWebsiteAiBalance, responses: { '200': { $ref: '#/components/responses/Ok' } } }
+  /website-ai/generations:
+    post: { operationId: generateWebsite, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '201': { $ref: '#/components/responses/Ok' }, '409': { $ref: '#/components/responses/Conflict' } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, isAdmin]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        isAdmin: { type: boolean }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code: { type: string }
+  parameters:
+    Id: { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+  requestBodies:
+    Fields:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            maxProperties: 20
+            additionalProperties: { type: [string, number, boolean] }
+    Logo:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [id, mime, data]
+            properties:
+              id: { type: string, format: uuid }
+              mime: { type: string, enum: [image/png, image/jpeg, image/webp] }
+              data: { type: string, contentEncoding: base64 }
+  responses:
+    Ok: { description: Erfolgreiche JSON-Antwort }
+    Result: { description: Ergebniscode als JSON-Objekt }
+    Unauthorized: { description: Anmeldung erforderlich, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited: { description: Zu viele Anfragen, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Invalid: { description: Ungültige Eingabe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Nicht gefunden oder nicht berechtigt, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Konflikt, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
