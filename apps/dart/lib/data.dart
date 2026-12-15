@@ -1242,7 +1242,8 @@ class DataStore {
       (SELECT count(*)::int FROM "GroupMember" count_member WHERE count_member."groupId" = g.id) AS members,
       (SELECT gm.owner FROM "GroupMember" gm WHERE gm."groupId" = g.id AND gm."userId" = @userId) AS owner
     FROM "LearningGroup" g
-    WHERE g."schoolId" IS NULL AND (cast(@query as text) = '' OR g.subject ILIKE '%' || @query || '%')
+    WHERE g."schoolId" IS NULL AND (cast(@query as text) = '' OR
+      g.subject ILIKE '%' || @query || '%' OR g.name ILIKE '%' || @query || '%')
     ORDER BY g."createdAt" DESC, g.id DESC LIMIT 50
   ''', {'userId': userId, 'query': query});
 
