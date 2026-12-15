@@ -197,6 +197,7 @@ String message(Object cause) {
       'invalid_origin' => 'Der Server hat die Anfrage abgelehnt.',
       'room_unavailable' || 'booking_conflict' => 'Dieser Zeitraum ist nicht mehr frei.',
       'full' => 'Diese Gruppe ist voll.',
+      'invalid_group' => 'Bitte prüfe Name, Fach, Beschreibung und Anzahl der Plätze.',
       _ => 'Anfrage fehlgeschlagen (${cause.code}).',
     };
   }
@@ -272,37 +273,9 @@ class _GroupsPageState extends State<GroupsPage> {
   String query = '';
   int revision = 0;
   Future<void> createGroup() async {
-    final name = TextEditingController();
-    final subject = TextEditingController();
-    final description = TextEditingController();
-    final capacity = TextEditingController(text: '10');
-    final submitted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Lerngruppe erstellen'),
-      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-        TextField(controller: subject, decoration: const InputDecoration(labelText: 'Fach')),
-        TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Beschreibung')),
-        TextField(controller: capacity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Plätze')),
-      ])),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Erstellen')),
-      ],
-    ));
-    if (submitted == true) {
-      try {
-        await widget.api.createGroup({'name': name.text, 'subject': subject.text,
-          'description': description.text, 'capacity': int.tryParse(capacity.text) ?? 0});
-        if (mounted) {
-          setState(() => revision++);
-        }
-      } catch (cause) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message(cause))));
-        }
-      }
-    }
-    name.dispose(); subject.dispose(); description.dispose(); capacity.dispose();
+    final created = await showDialog<bool>(context: context,
+      builder: (_) => GroupCreateDialog(api: widget.api));
+    if (created == true && mounted) setState(() => revision++);
   }
   @override
   Widget build(BuildContext context) => SafeArea(child: Column(children: [
@@ -342,6 +315,84 @@ class _GroupsPageState extends State<GroupsPage> {
       });
     })),
   ]));
+}
+
+class GroupCreateDialog extends StatefulWidget {
+  const GroupCreateDialog({required this.api, super.key});
+  final BenConnectApi api;
+  @override
+  State<GroupCreateDialog> createState() => _GroupCreateDialogState();
+}
+
+class _GroupCreateDialogState extends State<GroupCreateDialog> {
+  final formKey = GlobalKey<FormState>();
+  final name = TextEditingController();
+  final subject = TextEditingController();
+  final description = TextEditingController();
+  final capacity = TextEditingController(text: '10');
+  bool busy = false;
+  String? error;
+
+  @override
+  void dispose() {
+    name.dispose(); subject.dispose(); description.dispose(); capacity.dispose();
+    super.dispose();
+  }
+
+  String? lengthError(String? value, int min, int max) {
+    final length = (value ?? '').trim().length;
+    return length < min || length > max ? '$min bis $max Zeichen erforderlich' : null;
+  }
+
+  Future<void> submit() async {
+    if (!formKey.currentState!.validate()) return;
+    setState(() { busy = true; error = null; });
+    try {
+      await widget.api.createGroup({
+        'name': name.text.trim(), 'subject': subject.text.trim(),
+        'description': description.text.trim(), 'capacity': int.parse(capacity.text),
+      });
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (cause) {
+      if (mounted) setState(() => error = message(cause));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Lerngruppe erstellen'),
+    content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(
+      key: formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: name, maxLength: 80,
+          decoration: const InputDecoration(labelText: 'Name', helperText: 'Mindestens 3 Zeichen'),
+          validator: (value) => lengthError(value, 3, 80)),
+        TextFormField(controller: subject, maxLength: 60,
+          decoration: const InputDecoration(labelText: 'Fach', helperText: 'Mindestens 2 Zeichen'),
+          validator: (value) => lengthError(value, 2, 60)),
+        TextFormField(controller: description, maxLength: 1000, maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Beschreibung', helperText: 'Mindestens 10 Zeichen'),
+          validator: (value) => lengthError(value, 10, 1000)),
+        TextFormField(controller: capacity, keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'Plätze', helperText: '2 bis 50'),
+          validator: (value) {
+            final count = int.tryParse(value ?? '');
+            return count == null || count < 2 || count > 50 ? '2 bis 50 Plätze erforderlich' : null;
+          }),
+        if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+          child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      ]),
+    ))),
+    actions: [
+      TextButton(onPressed: busy ? null : () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+      FilledButton(onPressed: busy ? null : submit,
+        child: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Erstellen')),
+    ],
+  );
 }
 
 class RoomsPage extends StatefulWidget {

@@ -54,6 +54,14 @@ class NextBackendApi extends BenConnectApi {
   }
 }
 
+class GroupsApi extends BenConnectApi {
+  Map<String, dynamic>? created;
+  @override
+  Future<List<Map<String, dynamic>>> groups([String query = '']) async => [];
+  @override
+  Future<void> createGroup(Map<String, dynamic> input) async { created = input; }
+}
+
 void main() {
   test('request key is a version 4 UUID', () {
     final keys = List.generate(50, (_) => randomUuid());
@@ -88,5 +96,31 @@ void main() {
     expect(api.paths, [
       '/health', '/api/auth/sign-in/email', '/api/auth/get-session',
     ]);
+  });
+
+  testWidgets('group dialog validates fields before creating a group', (tester) async {
+    final api = GroupsApi();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: GroupsPage(api: api))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Gruppe erstellen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Erstellen'));
+    await tester.pumpAndSettle();
+    expect(api.created, isNull);
+    expect(find.text('Lerngruppe erstellen'), findsOneWidget);
+    expect(find.text('10 bis 1000 Zeichen erforderlich'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '  Mathe Club  ');
+    await tester.enterText(fields.at(1), 'Mathematik');
+    await tester.enterText(fields.at(2), 'Wir lernen gemeinsam Algebra.');
+    await tester.enterText(fields.at(3), '12');
+    await tester.tap(find.text('Erstellen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lerngruppe erstellen'), findsNothing);
+    expect(api.created, {
+      'name': 'Mathe Club', 'subject': 'Mathematik',
+      'description': 'Wir lernen gemeinsam Algebra.', 'capacity': 12,
+    });
   });
 }
