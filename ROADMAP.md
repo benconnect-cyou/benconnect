@@ -213,3 +213,24 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - `GET /logout` zeigt für angemeldete Nutzer eine Bestätigungsseite und verändert die Sitzung nicht. `POST /logout` beendet die Sitzung, löscht beide Session-Cookie-Varianten und leitet zur Login-Seite weiter. Ungültig kodierte Session-Cookies verursachen keinen Serverfehler mehr.
 - Isolierte Browser- und HTTP-Tests mit synthetischem Konto bestätigten die Anmeldung mit einem vom bisherigen Node-Code erzeugten Argon2id-Hash, fehlgeschlagene Anmeldung, Rückleitung einschließlich Suchparametern, Abweisung externer Ziele, die Abmeldeseite, Sitzungswiderruf und HTTPS-Cookie-Attribute. `dart analyze` meldete keine Probleme; der Docker-Build kompilierte Webserver und Worker.
 - Nach der Live-Aktualisierung antworteten `/health` und die Login-Seite mit HTTP 200. Ohne Sitzung leitet `/logout` zur Login-Seite mit Abmeldebestätigung weiter; geschützte Unterseiten leiten mit erhaltenem Rückweg zum Login. Der neue Webcontainer läuft mit dem gebauten Image.
+
+### Flutter-Anmeldung an der aktiven Dart-Instanz · 14. Dezember 2026
+
+- Die Flutter-App erkennt den aktiven Dart-Webserver über dessen `/health`-Antwort und nutzt direkt `/api/v1/auth/*`. Auf dem Next.js-Rückfallserver bleiben die Better-Auth-Endpunkte aktiv. Der alte Dart-Endpunkt antwortete auf den bisherigen App-Loginversuch mit HTTP 405.
+- `flutter analyze` meldete keine Probleme, vier Flutter-Tests bestanden und `flutter build macos --debug` erstellte `BenConnect.app`. Eine Anmeldung in der gestarteten App wurde noch nicht geprüft.
+
+## Flutter-App (Branch `feat/flutter-app`, 14.12.2026)
+
+- Native Flutter-Oberfläche und iOS-, macOS- und Android-Projekte unter `apps/flutter/` angelegt.
+- API-Endpunkte für allgemeine Lerngruppen in Next.js und Dart ergänzt; bestehende
+  serverseitige Buchungsregeln bleiben unverändert.
+- Bestätigte lokale Prüfungen: `plutil -lint` für beide Xcode-Projekte und
+  macOS-Entitlements, `xcodebuild -list` für das macOS-Projekt, YAML-Einlesen
+  der OpenAPI-Datei und `git diff --check`.
+- Flutter CLI, Analyze, Unit-/Widgettests und Builds konnten in der eingeschränkten
+  lokalen Ausführungsumgebung nicht starten: die Dart-VM bricht mit
+  `cpuinfo_macos.cc:42: error: unreachable code` ab. Auch der Produktivserver
+  antwortete beim anonymen Healthcheck innerhalb von 10 Sekunden nicht.
+- Die Flutter-CI ist vorbereitet, ihre Ausführung ist bis zum Push unbestätigt.
+  Ein produktiver Rollout ist wegen der in `apps/flutter/README.md` genannten
+  offenen Funktionen und ausstehenden Geräte-/Integrationstests nicht freigegeben.

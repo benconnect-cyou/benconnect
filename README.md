@@ -17,3 +17,10 @@ Voraussetzungen sind Node.js 24 ab 24.11, pnpm 10.32.1, PostgreSQL 17 und ein SM
 5. `pnpm db:migrate` und `pnpm dev` starten. Den E-Mail-Worker separat mit `pnpm --filter @benconnect/worker start` starten.
 
 Details stehen in [Deployment](DEPLOYMENT.md), [API](API.md), [Architektur](ARCHITECTURE.md) und [Backup](BACKUP.md).
+
+## Flutter-App
+
+Der native App-Client liegt unter [`apps/flutter/`](apps/flutter/README.md).
+Der Entwicklungsstand, die Installationsschritte und verbleibende Blocker sind
+dort dokumentiert. Die App ist derzeit ein Entwicklungsstand und nicht für den
+Produktivvertrieb freigegeben.
