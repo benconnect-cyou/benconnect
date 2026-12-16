@@ -13,6 +13,9 @@ WebsiteResult websiteError(String code, int status) =>
   (status: status, body: {'error': {'code': code}});
 
 Future<WebsiteResult> tutorBalance(DataStore store, String userId) async {
+  if (await store.tutorApplicationStatus(userId) != 'APPROVED') {
+    return websiteError('tutor_required', 403);
+  }
   final wallet = await store.rows('SELECT points FROM "TutorWallet" WHERE "userId" = @userId',
     {'userId': userId});
   if (wallet.isEmpty) return websiteError('tutor_required', 403);
@@ -20,6 +23,9 @@ Future<WebsiteResult> tutorBalance(DataStore store, String userId) async {
 }
 
 Future<WebsiteResult> registerTutor(DataStore store, String userId) async {
+  if (await store.tutorApplicationStatus(userId) != 'APPROVED') {
+    return websiteError('tutor_required', 403);
+  }
   final wallet = await store.pool.runTx((tx) async {
     final user = await tx.execute(Sql.named('''
       SELECT id FROM "User" WHERE id = @userId AND "emailVerified" = true
@@ -64,6 +70,9 @@ Future<String?> _websiteModel(String prompt, Uri endpoint, String key) async {
 Future<WebsiteResult> generateWebsite(
   DataStore store, String userId, String requestKey, String prompt,
 ) async {
+  if (await store.tutorApplicationStatus(userId) != 'APPROVED') {
+    return websiteError('tutor_required', 403);
+  }
   final endpoint = Uri.tryParse(Platform.environment['WEBSITE_AI_URL'] ?? '');
   final key = Platform.environment['WEBSITE_AI_API_KEY'];
   if (endpoint == null || endpoint.scheme != 'https' || endpoint.host.isEmpty ||

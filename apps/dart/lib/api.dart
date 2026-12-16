@@ -49,6 +49,31 @@ Future<ApiResult> handleApi(HttpRequest request, DataStore store, UserAccount us
   final resource = segments.isEmpty ? '' : segments[0];
   final id = segments.length > 1 ? segments[1] : null;
   final action = segments.length > 2 ? segments[2] : null;
+  if (resource == 'groups' && action == 'messages') {
+    if (id == null || !validUuid(id)) return apiError('group_not_found', 404);
+    if (request.method == 'GET') {
+      final before = request.uri.queryParameters['before'];
+      if (before != null && !validUuid(before)) return apiError('invalid_cursor', 422);
+      final chat = await store.groupChat(user.id, id, before);
+      return chat == null ? apiError('group_not_found', 404) :
+        (status: 200, body: {'messages': chat.messages, 'nextBefore': chat.nextBefore});
+    }
+    if (request.method == 'POST') {
+      Object? payload;
+      try { payload = await boundedJson(request, 16384); }
+      on FormatException { return apiError('invalid_message', 422); }
+      if (payload is! Map<String, dynamic> || payload.length != 1 || payload['text'] is! String) {
+        return apiError('invalid_message', 422);
+      }
+      final result = await store.sendGroupMessage(user, id, payload['text'] as String);
+      return switch (result.status) {
+        'sent' => (status: 201, body: result.message),
+        'missing' => apiError('group_not_found', 404),
+        _ => apiError('invalid_message', 422),
+      };
+    }
+    return apiError('method_not_allowed', 405);
+  }
   final extended = await appResource(request, store, user, resource, id, action,
     sessionId: sessionId, allowNewAccounts: allowNewAccounts);
   if (extended != null) return extended;

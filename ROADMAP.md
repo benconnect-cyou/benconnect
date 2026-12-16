@@ -219,3 +219,83 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Die API stellt widerrufbare Bearer-Sitzungen für native Apps bereit. In der Datenbank liegt nur ein SHA-256-Digest des App-Tokens; Web-Sitzungen und ihre Origin-Prüfung bleiben getrennt. Ergänzt wurden JSON-Routen für Registrierung, Passwort-Reset, Profil und Sitzungen, Dashboard, Lerngruppen, Räume, Buchungen, Kalender, Schulen und Klassen, Raumpartner, Partnerprofile, Verwaltung einschließlich Logo-Upload sowie öffentliche Inhalte. Die Routen und Feldnamen sind in `docs/native-api.md` und `docs/native-openapi.yaml` dokumentiert.
 - Isolierte Tests mit synthetischen Konten bestätigten Token-Anmeldung und Widerruf, Admin-Sperre, Schul- und Raumpartnergrenzen, Profiländerung, E-Mail-Code-Registrierung, Passwort-Reset mit Widerruf alter Sitzungen, Partnerprofil und normalisierten Logo-Upload. Der bisherige Browser-Login blieb funktionsfähig. `dart analyze` und die OpenAPI-YAML-Prüfung bestanden.
 - Der Docker-Build des Dart-Webservers bestand. Nach dem Austausch des Live-Webcontainers meldete `/health` HTTP 200; öffentliche Inhalte unter `/api/v1/content` meldeten HTTP 200 und die Admin-Liste ohne Anmeldung HTTP 401. Der Live-Webcontainer verwendet das neu gebaute Image.
+
+### Englische Rechtstexte · 15. Dezember 2026
+
+- Impressum, Datenschutzerklärung und Nutzungsbedingungen sind im Dart-Webdienst auf Englisch verfügbar. Die englischen Seiten verlinken auf die deutschen Originale mit den veröffentlichten Kontakt- und Betriebsangaben.
+- Dart-Analyse, Docker-Produktionsbuild, Typecheck, ESLint und zehn Vitest-Tests mit isolierter Datenbank bestanden. Der Browsertest bestätigte auf dem isolierten Container und auf der öffentlichen Domain die englischen Inhalte aller drei Seiten, die gespeicherte Sprachwahl und den Rückwechsel zu Deutsch.
+- Der interne Healthcheck meldete nach der Veröffentlichung Erfolg. Der pnpm-Abhängigkeitsaudit meldete einen Befund mit niedrigem Schweregrad.
+
+### Anmeldung und Mitgliedschaft in Lerngruppen
+
+- Angemeldete Nutzer können sich über die Kopfzeile abmelden. Beim Beitritt oder Austritt in öffentlichen Lerngruppen bleibt die Suche erhalten. Volle Gruppen zeigen ihren Status direkt auf der Karte.
+- Der isolierte Browsertest mit drei Testkonten bestätigte Anmeldung mit Rückkehr zur Gruppensuche, Beitritt, serverseitiges Teilnehmerlimit, Austritt, Abmeldung und Widerruf der Sitzung. Die Origin-Prüfung wies einen fremden Ursprung ab.
+- Dart-Analyse, Docker-Produktionsbuild, Typecheck, ESLint und zehn Vitest-Tests bestanden. Der pnpm-Audit meldete einen Befund mit niedrigem Schweregrad. Auf der öffentlichen Domain wurden die Anmeldeseite und die Weiterleitung beim anonymen Zugriff auf Lerngruppen geprüft.
+
+### Vollständige englische Fassungen der Rechtstexte
+
+- Die englischen Rechtstexte folgen den deutschen Vorlagen abschnittsweise. Die bereits veröffentlichten Betreiber- und Kontaktangaben werden aus den deutschen Quelldokumenten übernommen. Die Datenschutzfassung enthält die Angaben zum Hosting und zur KI-Verarbeitung.
+- Dart-Analyse, Typecheck, ESLint und zehn Vitest-Tests mit isolierter Datenbank bestanden. Der pnpm-Abhängigkeitsaudit meldete einen Befund mit niedrigem Schweregrad.
+- Der Docker-Produktionsbuild und der interne Healthcheck bestanden. Der Browsertest bestätigte lokal und auf der öffentlichen Domain die Abschnittsstruktur, Listeneinträge, Betreiber- und Kontaktangaben sowie die gespeicherte Sprachwahl.
+
+### Leere Seite nach Formularaktionen
+
+- Live reproduziert: Der doppelt gesetzte Referrer-Policy-Header endete auf `no-referrer`. Chromium sendete beim Formular-POST `Origin: null`, worauf der serverseitige Origin-Schutz HTTP 403 zurückgab.
+- nginx liefert jetzt einen einzigen Header mit `same-origin`. Nach dem Konfigurationstest und Reload wurde der Login-POST auf der Domain mit einer synthetischen Adresse geprüft: Er liefert HTTP 303 und bei ungültigen Daten die sichtbare Fehlermeldung. Ein fremder Origin erhält weiter HTTP 403.
+- An- und Abmeldung, Beitritt, Austritt, Teilnehmerlimit und Widerruf der Sitzung bestanden im Browser gegen den veröffentlichten Dart-Container hinter einem isolierten nginx mit Testdaten. Typecheck, ESLint und zehn Vitest-Tests bestanden. Der pnpm-Audit meldete einen Befund mit niedrigem Schweregrad. Die Korrektur betrifft die nginx-Konfiguration und benötigt keinen neuen Anwendungsbuild.
+
+### Lerngruppenchat
+
+- Öffentliche und schulinterne Lerngruppen haben einen Chat für aktuelle Mitglieder. Für schulinterne Gruppen prüft der Server zusätzlich die Schulmitgliedschaft. `GET` und `POST /api/v1/groups/{id}/messages` lesen und speichern Nachrichten.
+- Die Prisma-Migration wurde in der isolierten Testdatenbank und produktiv angewendet. Typecheck, ESLint, Dart-Analyse, Docker-Produktionsbuild und zehn Vitest-Tests bestanden. Beide OpenAPI-Dokumente wurden erfolgreich eingelesen.
+- Der isolierte Browser- und API-Test bestätigte Versand in beide Richtungen, Seitenwechsel, Ausgabe von Nachrichten als Klartext, Eingabeprüfung, Abweisung fremder Origins und Sperre nach Verlust der Gruppen- oder Schulmitgliedschaft. Die veröffentlichte API antwortete ohne Sitzung mit HTTP 401. Der pnpm-Audit meldete einen Befund mit niedrigem Schweregrad.
+
+### Tutorenvereinbarung
+
+- Der bereitgestellte Text vom 15. Dezember 2026 ist vollständig unter `/Tutor`, `/tutor` und `/tutorenvereinbarung` verfügbar. Die Fußzeile verlinkt auf die Vereinbarung.
+- Dart-Analyse, Docker-Produktionsbuild, Typecheck, ESLint und zehn Vitest-Tests mit isolierter Datenbank bestanden. Der Browsertest bestätigte im isolierten Container und auf der öffentlichen Domain alle drei Pfade, den vollständigen Wortlaut aller 20 Abschnitte und den Link in der Fußzeile.
+- Der interne Healthcheck bestand. Der pnpm-Abhängigkeitsaudit meldete einen Befund mit niedrigem Schweregrad.
+
+### Tutorbewerbungen und Elternzustimmung
+
+- Angemeldete Konten können sich unter `/Tutor` bewerben. Der Server verlangt die Zustimmung zu Nutzungsbedingungen und zur datierten Tutorenvereinbarung. Das Geburtsdatum dient der Prüfung der Altersgrenze und wird nicht gespeichert.
+- Minderjährige warten auf die Elternentscheidung. Der E-Mail-Link ist sieben Tage gültig und speichert eine Entscheidung erst nach Absenden des Formulars. Nach erfolgreicher Elternzustimmung beziehungsweise bei volljährigen Antragstellern kann die Verwaltung unter `/admin/tutors` freischalten. Die Freischaltung legt das Tutor-Guthaben mit null Punkten an.
+- Die Prisma-Migration lief isoliert und produktiv. Produktiv wurden auch die beiden ausstehenden Migrationen für das Tutor-Guthaben angewendet. Dart-Analyse, Docker-Produktionsbuild, Typecheck, ESLint und zehn Vitest-Tests bestanden. Der pnpm-Audit meldete einen Befund mit niedrigem Schweregrad.
+- Der isolierte Browser- und SMTP-Test bestätigte Pflichtzustimmung, Volljährigen-Antrag, den E-Mail-Text, Zustimmung und Ablehnung, Einmalverwendung, Schutz vor eigenem und fremdem Origin-Zugriff sowie vor vorzeitiger Freischaltung, Admin-Freigabe und das Tutor-Guthaben. Die Live-Prüfung bestätigte Bewerbungsseite, Vereinbarung, Behandlung eines ungültigen Elternlinks und den Anmeldeschutz der Verwaltung.
+
+### Gemeinsamer Host: Beeps und BenConnect
+
+- `beeps.finders.page` hat eigene aktive Nginx-Serverblöcke, ein eigenes gültiges TLS-Zertifikat und den Docker-Upstream `127.0.0.1:31876`. BenConnect verwendet `benconnect.cyou` und `127.0.0.1:31900`.
+- `scripts/check-shared-host-isolation.sh` prüft die getrennten Hostnamen und Upstreams, `nginx -t` sowie die lokale HTTPS-Erreichbarkeit vor und nach BenConnect-Deployments. Der Lauf am 16. Dezember 2026 bestand; Beeps antwortete öffentlich und lokal mit HTTP 200.
+- Die Klassenhomepage-Implementierung und ihre Bereitstellung sind damit noch nicht bestätigt. Bei der späteren Nginx-Erweiterung dürfen ausschließlich Hostnamen unter `*.klassen.benconnect.cyou` zugeordnet werden.
+
+### BenConnect Klassen · 16. Dezember 2026
+
+- Begonnen: gemeinsame Klassenhomepages im aktiven Dart-System mit Klassen, Mitgliedern, Spitznamenhistorie, Nachrichten, Hausaufgaben, Textabgaben und privaten Rückmeldungen. Die bestehenden Schulrollen dienen als Lehrkraftfreigabe. Die Datenbankmigration ist additiv.
+- Einmalcode-SSO mit separater Host-Cookie-Sitzung, serverseitige Rollenprüfung, Veröffentlichungssichtbarkeit und Hostnamenvalidierung sind implementiert. Die Nginx-Wildcard-Vorlage verweist nur auf den BenConnect-Upstream `127.0.0.1:31900`.
+- Die Migration bestand in einer isolierten PostgreSQL-Datenbank. Ein isolierter Lauf bestätigte Erstellen einer Klasse, dynamische Host-Zuordnung, Abweisung eines fremden Hosts, Ausschluss privater Hausaufgaben für anonyme Nutzer, Einmalverwendung des SSO-Codes und eine Textabgabe. Prisma-Schemavalidierung und ein Dart-Produktionsbuild bestanden in Containern.
+- Offen: visueller Editor, vollständige Module, Dateiuploads, Kalender, Stundenplan, Benachrichtigungen, Einladungs- und Berechtigungsverwaltung, Schuljahreswechsel, vollständige Tests und produktive Bereitstellung. Die Projektanforderungen sind noch nicht vollständig erfüllt.
+- Nachprüfung: Der finale Dart-Produktionsbuild und `dart analyze` bestanden. Der neue Sicherheitstest für Spitznamen, Hostnamen und Rücksprungpfade bestand. Prisma-Schema, sämtliche Migrationen in einer frischen isolierten Datenbank, Typecheck, ESLint und zehn Vitest-Tests bestanden. `pnpm audit --prod` meldete keine bekannten Schwachstellen.
+- Die Wildcard-Nginx-Vorlage bestand einen separaten Konfigurationstest. `certbot renew --cert-name klassen.benconnect.cyou --dry-run --non-interactive --no-random-sleep-on-renew` simulierte die Erneuerung erfolgreich. Der bestehende Deploy-Hook testete Nginx und lud es neu; die Beeps-/BenConnect-Isolationsprüfung bestand davor und danach. Der neue Klassen-Serverblock wurde dabei nicht aktiviert.
+
+### BenConnect Klassen: Teilbereitstellung
+
+- Am 16. Dezember 2026 wurde vor der produktiven Migration ein PostgreSQL-Backup geprüft. `prisma migrate deploy` wendete `202612160001_classrooms` erfolgreich an. Der neue Dart-Container bestand zunächst auf einem separaten lokalen Port den Healthcheck und die Host-/Routenprüfungen, bevor er den aktiven Webcontainer auf `127.0.0.1:31900` ersetzte.
+- Der Nginx-Wildcard-Serverblock wurde nach `nginx -t` aktiviert. Öffentlich bestätigte TLS-Prüfung, HTTP 404 für unbekannte Klassenhosts (auch `/login` und `/style.css`), HTTP 303 für das geschützte Klassendashboard ohne Sitzung, HTTP 401 für die geschützte API sowie HTTP 200 für BenConnect und Beeps. Die Isolationsprüfung bestand vor und nach dem Reload.
+- Es gibt noch keine produktive Klasse. Erstellung, SSO mit einem echten Konto, private Inhalte und Abgabe wurden isoliert, aber nicht mit Produktivdaten geprüft. Die Basisdomain `klassen.benconnect.cyou` hat aktuell keinen öffentlichen DNS-Eintrag; bestehende Wildcard-Klassendomains lösen auf. Die Cloudflare-DNS-Konfiguration blieb unverändert.
+- Die Teilbereitstellung ist keine Erfüllung des vollständigen Projektauftrags. Editor, Uploads, weitere Inhaltsmodule, umfassende Einladungen und Berechtigungen sowie weitere geforderte Tests bleiben offen.
+
+### Lehrkräfte-Bewerbung und Startseiten-Einstiege · 16. Dezember 2026
+
+- `/lehrer` bietet eine Bewerbung für bestehende Schulen. BenConnect-Admins prüfen Anträge unter `/admin/teachers`. Nur die manuelle Freigabe vergibt die bestehende `SchoolMember`-Rolle `TEACHER`; eine vorhandene `ADMIN`-Rolle bleibt erhalten. Die Startseite enthält funktionierende Links zu „Lehrer werden“ und „Tutor werden“.
+- Die Migration `202612160002_teacher_application` wurde zuerst in einer isolierten PostgreSQL-Datenbank und nach geprüftem Backup produktiv angewendet. Der isolierte Ablauf bestätigte Antrag, doppelte Bewerbung, fehlende Admin-Berechtigung, Freigabe, Rollenvergabe und anschließende Berechtigung zur Klassenerstellung.
+- Prisma-Schema, Dart-Analyse, Dart-Produktionsbuild, Typecheck, ESLint und zehn Vitest-Tests bestanden. `pnpm audit --prod` meldete keine bekannten Schwachstellen. Die Live-Prüfung bestätigte `/lehrer` (200), `/Tutor` (200), beide Startseiten-Links, geschützte Admin- und Klassenrouten sowie Beeps (200). Produktiv wurde kein Testantrag erzeugt.
+
+### Kurze Klassennamen, Schülerdateien und Pinnwand · 16. Dezember 2026
+
+- Zweistellige Spitznamen wie `9d` und `8a` sind nach der Formatmigration zulässig. Die öffentliche Klassenadresse `9d.klassen.benconnect.cyou` antwortete nach der Bereitstellung mit HTTP 200.
+- Schüler können pro Hausaufgabe bis zu drei Dateien (PDF, PNG, JPG oder TXT; maximal 10 MB je Datei) abgeben. Downloadzugriff erhält nur der Schüler selbst oder eine berechtigte Lehrkraft derselben Klasse. Dateien liegen in der gesicherten Datenbank; die Downloadantwort erzwingt einen Anhang.
+- Lehrkräfte gestalten die Homepage als Pinnwand: Module ausblenden, Karten per Ziehen oder Tasten anordnen und eigene Textkarten hinzufügen. Die Speicherung prüft die Lehrkraftrolle serverseitig. Schüler können die Pinnwand nicht bearbeiten.
+- Die Migrationen `202612160004_classroom_submission_files` und `202612160005_classroom_board` bestanden zuerst in der isolierten Testdatenbank und wurden nach einem geprüften Backup produktiv angewendet. Isoliert bestätigt: Upload und Download, Abweisung anderer Schüler und Klassen, Lehrkraftzugriff, Dateigrenze, Typprüfung sowie Pinnwandbearbeitung und deren Rollensperre. Dart-Analyse, Dart-Sicherheitstest, Docker-Build, Prisma-Validierung, Typecheck, ESLint, zehn Vitest-Tests und `pnpm audit --prod` bestanden.
+- Live bestätigt: BenConnect, `/lehrer`, `/Tutor`, der Pinnwand-Code, `9d.klassen.benconnect.cyou`, interner Healthcheck und Beeps antworten mit HTTP 200. Unangemeldeter Dateizugriff liefert HTTP 404. Die gemeinsame Host-Isolationsprüfung bestand vor und nach dem Nginx-Reload. Produktiv wurden keine Testabgaben erzeugt.
+- Weitere im ursprünglichen Klassenauftrag genannte Module wie Kalender, Stundenplan und Benachrichtigungen sind noch nicht umgesetzt.

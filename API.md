@@ -8,7 +8,7 @@ Fehler enthalten `{"error":{"code":"…"}}`. Die Wiederholung einer Reservierung
 
 | Methode und Pfad | Eingabe | Ergebnis |
 | --- | --- | --- |
-| `POST /api/v1/website-ai/tutors` | Kein Request-Body | Jedes verifizierte Konto kann sich selbst als Tutor registrieren. Neue Tutor-Konten starten mit 0 Punkten. Eine Wiederholung liefert das aktuelle Guthaben als `{"points":…}`. |
+| `POST /api/v1/website-ai/tutors` | Kein Request-Body | Die Verwaltung schaltet Tutor-Konten nach einer Bewerbung unter `/Tutor` frei. Neue Tutor-Konten starten mit 0 Punkten. Eine Wiederholung liefert das aktuelle Guthaben als `{"points":…}`. |
 | `GET /api/v1/website-ai/balance` | BenConnect-Sitzung des Tutor-Kontos | Eigenes Guthaben und Preis pro Entwurf, zum Beispiel `{"points":0,"generationCost":1}`. |
 | `POST /api/v1/website-ai/generations` | `{"requestKey":"550e8400-e29b-41d4-a716-446655440000","prompt":"Erstelle eine Lernseite über Brüche."}` | `201` mit `{"html":"…"}`. BenConnect berechnet einen Punkt pro erfolgreichem Entwurf. |
 
@@ -41,3 +41,22 @@ begrenzt; POST verlangt `APP_ORIGIN` als Origin. Nur verifizierte Konten erhalte
 eine Sitzung. Diese Endpunkte gibt es nicht in der Next.js-Implementierung;
 Clients erkennen sie am 404-Fallback. Eingaben und Statuscodes sind in
 `docs/openapi.yaml` dokumentiert.
+
+### Lerngruppenchat
+
+- `GET /api/v1/groups/{id}/messages` liefert `messages` mit bis zu 50 Einträgen, neueste zuerst, und `nextBefore` für die nächste ältere Seite. Übergebe diesen Wert als `?before=…`. `nextBefore: null` bedeutet, dass es keine weitere Seite gibt.
+- `POST /api/v1/groups/{id}/messages` erwartet JSON wie `{"text":"Hallo zusammen!"}` und antwortet mit HTTP 201 sowie der gespeicherten Nachricht. Nachrichten enthalten Klartext, eine ID, den UTC-Zeitstempel `createdAt` und `author` mit ID und Anzeigenamen.
+- Beide Endpunkte verlangen eine aktuelle Gruppenmitgliedschaft, in Schulgruppen zusätzlich die Schulmitgliedschaft. Fehlende Berechtigung und unbekannte Gruppen führen zu HTTP 404. Apps nutzen `Authorization: Bearer <accessToken>`; Browser können die bestehende Sitzung verwenden. Schreibzugriffe mit Sitzungscookie erfordern die Origin der Website.
+# Klassenhomepages (in Entwicklung)
+
+Die folgenden Routen gehören zur aktiven Dart-Anwendung. Antworten mit privaten Daten benötigen eine gültige BenConnect-Sitzung oder ein gültiges Native-Bearer-Token; schreibende Cookie-Anfragen benötigen den passenden `Origin`-Header.
+
+- `GET /api/classrooms/check-slug?slug=...`: Format, Verfügbarkeit, Vorschläge und URL.
+- `GET /api/classrooms`: eigene Klassenhomepages.
+- `POST /api/classrooms`: Klassenhomepage erstellen (Schulrolle `ADMIN` oder `TEACHER`).
+- `GET /api/classrooms/{id}`: Details nur bei Klassenmitgliedschaft.
+- `GET /api/public/classrooms/{slug}`: öffentliche Stammdaten einer aktiven Klasse.
+- `GET /api/public/classrooms/{slug}/announcements`: nur veröffentlichte öffentliche Nachrichten.
+- `GET /api/public/classrooms/{slug}/assignments`: nur veröffentlichte öffentliche Hausaufgaben.
+
+Die Klassen-Subdomain bietet zusätzlich öffentliche HTML-Seiten unter `/`, `/nachrichten` und `/hausaufgaben`, geschützte Einzelaufgaben unter `/hausaufgaben/{id}`, Textabgaben per `POST /abgabe` sowie `/login`, `/auth/callback`, `/dashboard` und `POST /logout` für die separate Klassen-Sitzung. Weitere Endpunkte aus dem Projektauftrag sind noch nicht implementiert.

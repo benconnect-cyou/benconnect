@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:mime/mime.dart';
 
 import '../lib/data.dart';
 import '../lib/calendar.dart';
+import '../lib/classrooms.dart';
+import '../lib/teachers.dart';
 import '../lib/api.dart';
 import '../lib/mail.dart';
 import '../lib/logo.dart';
@@ -42,6 +45,76 @@ Future<Map<String, String>> formFields(HttpRequest request) async {
   return Uri.splitQueryString(utf8.decode(body.takeBytes()));
 }
 
+Future<({String assignmentId, String text, String filename, String mime, Uint8List bytes})>
+    classroomUpload(HttpRequest request) async {
+  final contentType = request.headers.contentType;
+  final boundary = contentType?.parameters['boundary'];
+  if (contentType?.mimeType != 'multipart/form-data' || boundary == null ||
+      boundary.length > 200 || request.contentLength > 11 * 1024 * 1024) {
+    throw const FormatException('Invalid upload');
+  }
+  var total = 0;
+  var assignmentId = '';
+  var answer = '';
+  var filename = '';
+  var mime = '';
+  var file = Uint8List(0);
+  var fileCount = 0;
+  await for (final part in request.cast<List<int>>().transform(MimeMultipartTransformer(boundary))) {
+    final disposition = part.headers['content-disposition'] ?? '';
+    final field = RegExp(r'name="([^"]+)"').firstMatch(disposition)?.group(1);
+    final body = BytesBuilder(copy: false);
+    await for (final chunk in part) {
+      total += chunk.length;
+      if (total > 11 * 1024 * 1024) throw const HttpException('Upload too large');
+      body.add(chunk);
+    }
+    final bytes = body.takeBytes();
+    if (field == 'assignmentId') {
+      assignmentId = utf8.decode(bytes);
+    } else if (field == 'text') {
+      answer = utf8.decode(bytes);
+    } else if (field == 'file') {
+      fileCount++;
+      filename = RegExp(r'filename="([^"]*)"').firstMatch(disposition)?.group(1) ?? '';
+      mime = part.headers['content-type']?.split(';').first.trim().toLowerCase() ?? '';
+      file = bytes;
+    }
+  }
+  filename = filename.split(RegExp(r'[/\\]')).last.trim();
+  if (fileCount != 1 || assignmentId.length > 128 || answer.length > 12000 ||
+      filename.isEmpty || filename.length > 120 || file.isEmpty || file.length > 10 * 1024 * 1024 ||
+      filename.codeUnits.any((unit) => unit < 32 || unit == 127)) {
+    throw const FormatException('Invalid file');
+  }
+  final lower = filename.toLowerCase();
+  final valid = (mime == 'application/pdf' && lower.endsWith('.pdf') &&
+      file.length >= 5 && utf8.decode(file.sublist(0, 5)) == '%PDF-') ||
+    (mime == 'image/png' && lower.endsWith('.png') && file.length >= 8 &&
+      file[0] == 137 && file[1] == 80 && file[2] == 78 && file[3] == 71 &&
+      file[4] == 13 && file[5] == 10 && file[6] == 26 && file[7] == 10) ||
+    (mime == 'image/jpeg' && (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) &&
+      file.length >= 3 && file[0] == 255 && file[1] == 216 && file[2] == 255) ||
+    (mime == 'text/plain' && lower.endsWith('.txt') &&
+      (() { try { utf8.decode(file); return true; } catch (_) { return false; } })());
+  if (!valid) throw const FormatException('Unsupported file');
+  return (assignmentId: assignmentId, text: answer, filename: filename,
+    mime: mime, bytes: file);
+}
+
+void sendClassroomFile(HttpResponse response, Map<String, dynamic>? file) {
+  if (file == null) {
+    response.statusCode = HttpStatus.notFound;
+    return;
+  }
+  response.headers.contentType = ContentType.parse(file['mimeType'] as String);
+  response.headers.set('Content-Disposition',
+    "attachment; filename=download; filename*=UTF-8''${Uri.encodeComponent(file['filename'] as String)}");
+  response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.add(file['content'] as List<int>);
+}
+
 void redirect(HttpResponse response, String location) {
   response.statusCode = HttpStatus.seeOther;
   response.headers.set(HttpHeaders.locationHeader, location);
@@ -55,9 +128,13 @@ String? safeLoginReturn(String? value) {
   if (uri == null || uri.hasAuthority || uri.scheme.isNotEmpty ||
       uri.path.contains('\\')) return null;
   final path = uri.path;
-  if (path == '/dashboard' || path.startsWith('/dashboard/') ||
+  if (path == '/Tutor' || path == '/lehrer' || path == '/dashboard' || path.startsWith('/dashboard/') ||
       path == '/provider' || path.startsWith('/provider/') ||
       path == '/admin' || path.startsWith('/admin/')) return uri.toString();
+  if (path == '/classroom-auth/start' &&
+      classroomSlugError(uri.queryParameters['slug'] ?? '') == null &&
+      RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(uri.queryParameters['state'] ?? '') &&
+      safeClassroomPath(uri.queryParameters['next']) != null) return uri.toString();
   return null;
 }
 
@@ -77,10 +154,19 @@ Future<void> main(List<String> args) async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
   final content = jsonDecode(await File('web/content.json').readAsString()) as Map<String, dynamic>;
-  content['legal'] = {
-    for (final name in ['imprint', 'privacy', 'terms'])
+  const legalPages = ['imprint', 'privacy', 'terms'];
+  final germanLegal = {
+    for (final name in legalPages)
       name: await File('web/legal/de/$name.txt').readAsString(),
   };
+  (content['de'] as Map<String, dynamic>)['legal'] = germanLegal;
+  (content['en'] as Map<String, dynamic>)['legal'] = {
+    for (final name in legalPages)
+      name: translatePublicLegalDetails(
+        name, await File('web/legal/en/$name.txt').readAsString(), germanLegal,
+      ),
+  };
+  final tutorAgreement = tutorAgreementPage(await File('web/legal/de/tutorenvereinbarung.txt').readAsString());
   final stylesheet = await File('web/style.css').readAsString();
   final databaseUrl = Platform.environment['DATABASE_URL'];
   final authSecret = Platform.environment['BETTER_AUTH_SECRET'];
@@ -100,6 +186,203 @@ Future<void> main(List<String> args) async {
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     response.headers.set('Cache-Control', 'private, no-store');
+    final requestHost = request.headers.host ?? '';
+    if (requestHost == classroomBaseHost || requestHost.endsWith('.$classroomBaseHost')) {
+      final slug = classroomSlugFromHost(requestHost);
+      final next = safeClassroomPath(request.uri.queryParameters['next']) ?? '/dashboard';
+      final knownClassroom = slug == null || store == null ? null :
+        await store.publicClassroom(slug);
+      if (requestHost == classroomBaseHost && path == '/' && request.method == 'GET') {
+        redirect(response, 'https://benconnect.cyou/dashboard/classrooms');
+      } else if (slug == null || store == null || knownClassroom == null) {
+        response.statusCode = slug == null ? HttpStatus.notFound :
+          store == null ? HttpStatus.serviceUnavailable : HttpStatus.notFound;
+      } else if (path == '/login' && request.method == 'GET') {
+        final user = await store.currentUser(request);
+        if (user != null) {
+          redirect(response, next);
+        } else {
+          final state = newClassroomState();
+          response.cookies.add(Cookie('__Host-benconnect-classroom-state', state)
+            ..path = '/'..httpOnly = true..secure = true..sameSite = SameSite.lax
+            ..maxAge = 120);
+          redirect(response, Uri.https('benconnect.cyou', '/classroom-auth/start',
+            {'slug': slug, 'state': state, 'next': next}).toString());
+        }
+      } else if (path == '/auth/callback' && request.method == 'GET') {
+        final state = request.uri.queryParameters['state'] ?? '';
+        final cookieState = request.cookies.where((cookie) =>
+          cookie.name == '__Host-benconnect-classroom-state').firstOrNull?.value;
+        response.headers.set('Referrer-Policy', 'no-referrer');
+        response.cookies.add(Cookie('__Host-benconnect-classroom-state', '')
+          ..path = '/'..httpOnly = true..secure = true..sameSite = SameSite.lax
+          ..maxAge = 0);
+        final authenticated = cookieState == state && await store.consumeClassroomAuthCode(
+          slug, request.uri.queryParameters['code'] ?? '', state, response);
+        if (authenticated) {
+          redirect(response, next);
+        } else {
+          response.statusCode = HttpStatus.forbidden;
+        }
+      } else if (path == '/logout' && request.method == 'POST') {
+        if (request.headers.value('origin') != classroomUrl(slug)) {
+          response.statusCode = HttpStatus.forbidden;
+        } else {
+          await store.signOut(request);
+          redirect(response, '/');
+        }
+      } else if (path.startsWith('/dateien/') && request.method == 'GET') {
+        final user = await store.currentUser(request);
+        final classroom = await store.publicClassroom(slug);
+        final file = user == null || classroom == null ? null : await store.classroomFile(
+          user.id, path.substring('/dateien/'.length), classroomId: classroom['id'] as String);
+        sendClassroomFile(response, file);
+      } else if (path == '/abgabe' && request.method == 'POST') {
+        if (request.headers.value('origin') != classroomUrl(slug)) {
+          response.statusCode = HttpStatus.forbidden;
+        } else if (!allowAuthAttempt(authAttempts, request, 'classroom-submission', 10)) {
+          response.statusCode = HttpStatus.tooManyRequests;
+        } else {
+          final user = await store.currentUser(request);
+          if (user == null) {
+            redirect(response, '/login?next=%2Fhausaufgaben');
+          } else {
+            final classroom = await store.publicClassroom(slug);
+            var assignmentId = '';
+            var result = 'invalid';
+            try {
+              if (request.headers.contentType?.mimeType == 'multipart/form-data') {
+                final upload = await classroomUpload(request);
+                assignmentId = upload.assignmentId;
+                result = classroom == null ? 'forbidden' : await store.submitClassroomFile(
+                  user.id, classroom['id'] as String, assignmentId, upload.text,
+                  upload.filename, upload.mime, upload.bytes);
+              } else {
+                final fields = await formFields(request);
+                assignmentId = fields['assignmentId'] ?? '';
+                result = classroom == null ? 'forbidden' : await store.submitClassroomText(
+                  user.id, classroom['id'] as String, assignmentId, fields['text'] ?? '');
+              }
+            } on FormatException {
+              response.statusCode = HttpStatus.badRequest;
+              await response.close();
+              continue;
+            } on HttpException {
+              response.statusCode = HttpStatus.requestEntityTooLarge;
+              await response.close();
+              continue;
+            }
+            redirect(response, result == 'forbidden' || assignmentId.length > 128
+              ? '/hausaufgaben' : Uri(path: '/hausaufgaben/$assignmentId',
+                queryParameters: {'result': result}).toString());
+          }
+        }
+      } else if (path == '/dashboard' && request.method == 'GET') {
+        final user = await store.currentUser(request);
+        if (user == null) {
+          redirect(response, '/login?next=%2Fdashboard');
+        } else {
+          final classroom = await store.publicClassroom(slug);
+          final membership = classroom == null ? null :
+            await store.managedClassroom(user.id, classroom['id'] as String);
+          response.headers.contentType = ContentType.html;
+          response.statusCode = membership == null ? HttpStatus.forbidden : 200;
+          response.write(membership == null
+            ? '<!doctype html><html lang="de"><meta charset="utf-8"><h1>Kein Klassenzugang</h1></html>'
+            : classroomMemberPage(membership, user));
+        }
+      } else if (path.startsWith('/hausaufgaben/') && request.method == 'GET') {
+        final classroom = await store.publicClassroom(slug);
+        final assignmentId = path.substring('/hausaufgaben/'.length);
+        final user = await store.currentUser(request);
+        final membership = classroom == null || user == null ? null :
+          await store.managedClassroom(user.id, classroom['id'] as String);
+        final assignment = classroom == null || classroom['status'] != 'ACTIVE' ? null :
+          await store.classroomAssignment(classroom['id'] as String, assignmentId, user?.id);
+        if (assignment == null) {
+          response.statusCode = HttpStatus.notFound;
+        } else {
+          final submission = user == null || membership?['role'] != 'STUDENT' ? null :
+            await store.ownClassroomSubmission(user.id, classroom!['id'] as String, assignmentId);
+          response.headers.contentType = ContentType.html;
+          final files = submission == null ? <Map<String, dynamic>>[] :
+            await store.classroomSubmissionFiles(submission['id'] as String);
+          response.write(classroomAssignmentPage(assignment, membership, submission,
+            request.uri.queryParameters['result'], files));
+        }
+      } else if (request.method != 'GET' && request.method != 'HEAD') {
+        response.statusCode = HttpStatus.methodNotAllowed;
+      } else if (path == '/style.css') {
+        response.headers.contentType = ContentType('text', 'css', charset: 'utf-8');
+        response.write(stylesheet);
+      } else {
+        final classroom = await store.publicClassroom(slug);
+        if (classroom == null || !{'/', '/nachrichten', '/hausaufgaben'}.contains(path)) {
+          response.statusCode = HttpStatus.notFound;
+          response.headers.contentType = ContentType.html;
+          response.write('<!doctype html><html lang="de"><meta charset="utf-8"><title>Klasse nicht gefunden</title><h1>Klasse nicht gefunden</h1></html>');
+        } else {
+          final classroomId = classroom['id'] as String;
+          final user = await store.currentUser(request);
+          final announcements = path == '/nachrichten' || path == '/' ?
+            await store.visibleClassroomAnnouncements(classroomId, user?.id) : <Map<String, dynamic>>[];
+          final assignments = path == '/hausaufgaben' || path == '/' ?
+            await store.visibleClassroomAssignments(classroomId, user?.id) : <Map<String, dynamic>>[];
+          response.headers.contentType = ContentType.html;
+          response.statusCode = classroom['status'] == 'ACTIVE' ? 200 :
+            classroom['status'] == 'ARCHIVED' ? 200 : 503;
+          response.write(classroomPublicPage(classroom, path, announcements, assignments));
+        }
+      }
+      await response.close();
+      continue;
+    }
+    if (requestHost != 'benconnect.cyou' && requestHost != 'www.benconnect.cyou' &&
+        requestHost != '127.0.0.1' && requestHost != 'localhost') {
+      response.statusCode = HttpStatus.misdirectedRequest;
+      await response.close();
+      continue;
+    }
+    if (path == '/classroom-board.js' && request.method == 'GET') {
+      response.headers.contentType = ContentType('application', 'javascript', charset: 'utf-8');
+      response.write(await File('web/classroom-board.js').readAsString());
+      await response.close();
+      continue;
+    }
+    if (path.startsWith('/dashboard/classroom-files/') &&
+        request.method == 'GET' && store != null) {
+      final user = await store.currentUser(request);
+      sendClassroomFile(response, user == null ? null : await store.classroomFile(
+        user.id, path.substring('/dashboard/classroom-files/'.length)));
+      await response.close();
+      continue;
+    }
+    if (path == '/classroom-auth/start' && request.method == 'GET' && store != null) {
+      final slug = request.uri.queryParameters['slug'] ?? '';
+      final state = request.uri.queryParameters['state'] ?? '';
+      final next = safeClassroomPath(request.uri.queryParameters['next']);
+      if (classroomSlugError(slug) != null ||
+          !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(state) || next == null) {
+        response.statusCode = HttpStatus.badRequest;
+      } else if (!allowAuthAttempt(authAttempts, request, 'classroom-auth', 20)) {
+        response.statusCode = HttpStatus.tooManyRequests;
+      } else {
+        final user = await store.currentUser(request);
+        if (user == null) {
+          redirect(response, loginLocation(next: request.uri.toString()));
+        } else {
+          final code = await store.createClassroomAuthCode(slug, user.id, state);
+          if (code.isEmpty) {
+            response.statusCode = HttpStatus.notFound;
+          } else {
+            redirect(response, Uri.https('$slug.$classroomBaseHost', '/auth/callback',
+              {'code': code, 'state': state, 'next': next}).toString());
+          }
+        }
+      }
+      await response.close();
+      continue;
+    }
     if (path == '/health') {
       response.headers.contentType = ContentType.json;
       response.write(jsonEncode({'status': 'ok', 'runtime': 'dart', 'databaseConfigured': store != null}));
@@ -140,6 +423,93 @@ Future<void> main(List<String> args) async {
     } else if (path == '/api/v1/content' && request.method == 'GET') {
       response.headers.contentType = ContentType.json;
       response.write(encodeApi(content[english ? 'en' : 'de']));
+    } else if (path == '/api/classrooms/check-slug' && request.method == 'GET' && store != null) {
+      final slug = request.uri.queryParameters['slug'] ?? '';
+      response.headers.contentType = ContentType.json;
+      if (!allowAuthAttempt(authAttempts, request, 'classroom-check-slug', 60)) {
+        response.statusCode = HttpStatus.tooManyRequests;
+        response.write(encodeApi(apiError('rate_limited', 429).body));
+      } else {
+        response.write(jsonEncode({'slug': slug, 'valid': classroomSlugError(slug) == null,
+          'available': await store.classroomSlugAvailable(slug),
+          'suggestions': await store.classroomSlugSuggestions(slug),
+          'url': classroomSlugError(slug) == null ? classroomUrl(slug) : null}));
+      }
+    } else if (path.startsWith('/api/public/classrooms/') && request.method == 'GET' && store != null) {
+      final segments = path.split('/');
+      final slug = segments.length >= 5 ? segments[4] : '';
+      response.headers.contentType = ContentType.json;
+      if (classroomSlugError(slug) != null || segments.length > 6) {
+        response.statusCode = HttpStatus.notFound;
+        response.write(encodeApi(apiError('not_found', 404).body));
+      } else {
+        final classroom = await store.publicClassroom(slug);
+        if (classroom == null || classroom['status'] != 'ACTIVE') {
+          response.statusCode = HttpStatus.notFound;
+          response.write(encodeApi(apiError('not_found', 404).body));
+        } else if (segments.length == 5) {
+          response.write(encodeApi({'slug': classroom['slug'], 'name': classroom['name'],
+            'description': classroom['description'], 'welcomeText': classroom['welcomeText'],
+            'schoolYear': classroom['schoolYear'], 'grade': classroom['grade'],
+            'accentColor': classroom['accentColor'], 'schoolName': classroom['schoolName']}));
+        } else if (segments[5] == 'announcements') {
+          response.write(encodeApi(await store.publicClassroomAnnouncements(classroom['id'] as String)));
+        } else if (segments[5] == 'assignments') {
+          response.write(encodeApi(await store.publicClassroomAssignments(classroom['id'] as String)));
+        } else {
+          response.statusCode = HttpStatus.notFound;
+          response.write(encodeApi(apiError('not_found', 404).body));
+        }
+      }
+    } else if ((path == '/api/classrooms' || path.startsWith('/api/classrooms/')) &&
+        store != null) {
+      response.headers.contentType = ContentType.json;
+      final bearer = apiBearerToken(request);
+      final user = bearer == null ? await store.currentUser(request) :
+        await store.userForNativeToken(bearer);
+      if (user == null || request.headers.value(HttpHeaders.authorizationHeader) != null && bearer == null) {
+        response.statusCode = HttpStatus.unauthorized;
+        response.write(encodeApi(apiError('unauthenticated', 401).body));
+      } else if (request.method == 'GET' && path == '/api/classrooms') {
+        response.write(encodeApi(await store.myClassrooms(user.id)));
+      } else if (request.method == 'GET' && path.startsWith('/api/classrooms/')) {
+        final id = path.substring('/api/classrooms/'.length);
+        final classroom = await store.managedClassroom(user.id, id);
+        if (classroom == null) {
+          response.statusCode = HttpStatus.notFound;
+          response.write(encodeApi(apiError('not_found', 404).body));
+        } else {
+          response.write(encodeApi(classroom));
+        }
+      } else if (request.method == 'POST' && path == '/api/classrooms') {
+        if (bearer == null && request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
+          response.statusCode = HttpStatus.forbidden;
+          response.write(encodeApi(apiError('invalid_origin', 403).body));
+        } else if (!allowAuthAttempt(authAttempts, request, 'classroom-api-create', 5)) {
+          response.statusCode = HttpStatus.tooManyRequests;
+          response.write(encodeApi(apiError('rate_limited', 429).body));
+        } else {
+          Object? payload;
+          try { payload = await boundedJson(request, 16384); } catch (_) { payload = null; }
+          final fields = apiFields(payload);
+          if (fields == null) {
+            response.statusCode = HttpStatus.unprocessableEntity;
+            response.write(encodeApi(apiError('invalid_request', 422).body));
+          } else {
+            final result = await store.createClassroom(user.id, fields);
+            if (result == 'invalid' || result == 'forbidden' || result == 'taken') {
+              response.statusCode = result == 'invalid' ? 422 : result == 'taken' ? 409 : 403;
+              response.write(encodeApi(apiError(result, response.statusCode).body));
+            } else {
+              response.statusCode = HttpStatus.created;
+              response.write(encodeApi({'slug': result, 'url': classroomUrl(result)}));
+            }
+          }
+        }
+      } else {
+        response.statusCode = HttpStatus.methodNotAllowed;
+        response.write(encodeApi(apiError('method_not_allowed', 405).body));
+      }
     } else if (path == '/api/v1/partners' && request.method == 'GET' && store != null) {
       response.headers.contentType = ContentType.json;
       response.write(encodeApi(await store.partnerProfiles()));
@@ -332,6 +702,138 @@ Future<void> main(List<String> args) async {
         response.write(bookingCalendar(events, english));
       }
     } else if (request.method == 'POST' && store != null &&
+        {'/lehrer/apply', '/admin/teachers'}.contains(path)) {
+      if (request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
+        response.statusCode = HttpStatus.forbidden;
+      } else if (!allowAuthAttempt(authAttempts, request, path, path == '/lehrer/apply' ? 5 : 30)) {
+        response.statusCode = HttpStatus.tooManyRequests;
+      } else {
+        final user = await store.currentUser(request);
+        if (user == null) {
+          redirect(response, loginLocation(next: path == '/admin/teachers' ? '/admin/teachers' : '/lehrer'));
+        } else {
+          try {
+            final fields = await formFields(request);
+            if (path == '/admin/teachers') {
+              if (!user.isAdmin) {
+                response.statusCode = HttpStatus.notFound;
+              } else {
+                final decision = fields['decision'];
+                final saved = (decision == 'approve' || decision == 'reject') &&
+                  await store.reviewTeacherApplication(user.id, fields['id'] ?? '', decision == 'approve');
+                redirect(response, '/admin/teachers?result=${saved ? 'saved' : 'unavailable'}');
+              }
+            } else {
+              final result = await store.submitTeacherApplication(user.id, fields);
+              redirect(response, '/lehrer?result=$result');
+            }
+          } on FormatException {
+            response.statusCode = HttpStatus.badRequest;
+          } on HttpException {
+            response.statusCode = HttpStatus.requestEntityTooLarge;
+          }
+        }
+      }
+    } else if (request.method == 'POST' && store != null &&
+        {'/dashboard/classrooms/create', '/dashboard/classrooms/content',
+          '/dashboard/classrooms/teacher', '/dashboard/classrooms/student',
+          '/dashboard/classrooms/feedback', '/dashboard/classrooms/settings',
+          '/dashboard/classrooms/board'}.contains(path)) {
+      if (request.headers.value('origin') != Platform.environment['APP_ORIGIN']) {
+        response.statusCode = HttpStatus.forbidden;
+      } else if (!allowAuthAttempt(authAttempts, request, path,
+          path == '/dashboard/classrooms/create' ? 5 : 30)) {
+        response.statusCode = HttpStatus.tooManyRequests;
+      } else {
+        final user = await store.currentUser(request);
+        if (user == null) {
+          redirect(response, loginLocation(next: '/dashboard/classrooms'));
+        } else {
+          Map<String, String> fields;
+          try {
+            fields = await formFields(request);
+          } on FormatException {
+            response.statusCode = HttpStatus.badRequest;
+            await response.close();
+            continue;
+          } on HttpException {
+            response.statusCode = HttpStatus.requestEntityTooLarge;
+            await response.close();
+            continue;
+          }
+          if (path == '/dashboard/classrooms/create') {
+            final result = await store.createClassroom(user.id, fields);
+            redirect(response, result == 'invalid' || result == 'taken' || result == 'forbidden'
+              ? '/dashboard/classrooms?result=$result' : '/dashboard/classrooms');
+          } else if (path == '/dashboard/classrooms/board') {
+            final classroomId = fields['classroomId'] ?? '';
+            final result = await store.saveClassroomBoard(user.id, classroomId,
+              fields['layout'] ?? '');
+            redirect(response, Uri(path: '/dashboard/classrooms/$classroomId',
+              queryParameters: {'result': result}).toString());
+          } else if (path == '/dashboard/classrooms/settings') {
+            final classroomId = fields['classroomId'] ?? '';
+            final result = await store.updateClassroom(user.id, fields);
+            redirect(response, Uri(path: '/dashboard/classrooms/$classroomId',
+              queryParameters: {'result': result}).toString());
+          } else if (path == '/dashboard/classrooms/feedback') {
+            final classroomId = fields['classroomId'] ?? '';
+            final assignmentId = fields['assignmentId'] ?? '';
+            final result = await store.giveClassroomFeedback(user.id, classroomId,
+              fields['submissionId'] ?? '', fields['feedback'] ?? '');
+            redirect(response, Uri(path: '/dashboard/classrooms/$classroomId/assignments/$assignmentId',
+              queryParameters: {'result': result}).toString());
+          } else {
+            final classroomId = fields['classroomId'] ?? '';
+            final result = path.endsWith('/content') ?
+              await store.createClassroomContent(user.id, fields) :
+              path.endsWith('/student') ? await store.addClassroomStudent(user.id, fields) :
+              await store.addClassroomTeacher(user.id, fields);
+            final target = await store.managedClassroom(user.id, classroomId) == null
+              ? '/dashboard/classrooms' : '/dashboard/classrooms/$classroomId';
+            redirect(response, '$target?result=$result');
+          }
+        }
+      }
+    } else if (request.method == 'POST' && store != null &&
+        const {'/Tutor/apply', '/Tutor/resend', '/Tutor/consent', '/admin/tutors'}.contains(path)) {
+      final origin = Platform.environment['APP_ORIGIN'];
+      if (origin == null || request.headers.value('origin') != origin) {
+        response.statusCode = HttpStatus.forbidden;
+        response.write('Unzulässige Anfrage.');
+      } else {
+        final user = await store.currentUser(request);
+        try {
+          final fields = await formFields(request);
+          final decision = fields['decision'];
+          final validDecision = decision == 'approve' || decision == 'decline';
+          if (path == '/Tutor/consent') {
+            final recorded = validDecision && await store.decideTutorGuardianConsent(
+              fields['token'] ?? '', user?.id, decision == 'approve');
+            redirect(response, '/Tutor/consent?result=${recorded ? (decision == 'approve' ? 'approved' : 'declined') : 'invalid'}');
+          } else if (user == null) {
+            redirect(response, loginLocation(next: path == '/admin/tutors' ? path : '/Tutor'));
+          } else if (path == '/admin/tutors') {
+            if (!user.isAdmin) {
+              response.statusCode = HttpStatus.notFound;
+            } else {
+              final saved = validDecision && await store.reviewTutorApplication(
+                user.id, fields['userId'] ?? '', decision == 'approve');
+              redirect(response, '/admin/tutors?result=${saved ? 'saved' : 'unavailable'}');
+            }
+          } else {
+            final result = path == '/Tutor/apply'
+              ? await store.submitTutorApplication(user, fields, mail, origin)
+              : await store.sendTutorGuardianConsent(user, mail, origin);
+            redirect(response, '/Tutor?result=$result');
+          }
+        } on FormatException {
+          response.statusCode = HttpStatus.badRequest;
+        } on HttpException {
+          response.statusCode = HttpStatus.requestEntityTooLarge;
+        }
+      }
+    } else if (request.method == 'POST' && store != null &&
         (path == '/login' || path == '/logout' || path.startsWith('/dashboard/groups/') ||
           path.startsWith('/dashboard/bookings/') || path.startsWith('/dashboard/settings/') ||
           path == '/dashboard/schools/apply' || path == '/provider/apply' ||
@@ -417,6 +919,8 @@ Future<void> main(List<String> args) async {
               '/dashboard/groups/create' => await store.createGroup(user.id, fields),
               '/dashboard/groups/edit' => await store.editGroup(user.id, fields),
               '/dashboard/groups/delete' => await store.deleteGroup(user.id, fields['id'] ?? ''),
+              '/dashboard/groups/chat' =>
+                (await store.sendGroupMessage(user, fields['id'] ?? '', fields['text'] ?? '')).status,
               '/dashboard/groups/membership' => fields['intent'] == 'join' || fields['intent'] == 'leave'
                 ? await store.changeMembership(user.id, fields['id'] ?? '', fields['intent'] == 'join') : 'invalid',
               '/dashboard/bookings/create' => await store.reserveRoom(user.id, fields, english ? 'en' : 'de'),
@@ -455,13 +959,19 @@ Future<void> main(List<String> args) async {
               path == '/dashboard/schools/classes/manage' ? '/dashboard/schools/$schoolId/classes' :
               path == '/dashboard/schools/manage' || path == '/dashboard/schools/membership'
               ? '/dashboard/schools/$schoolId' :
+              path == '/dashboard/groups/chat' && result != 'missing' ? '/dashboard/groups/chat' :
               path.startsWith('/dashboard/groups/') ? '/dashboard/groups' :
               path.startsWith('/dashboard/settings/') ? '/dashboard/settings' :
               path == '/dashboard/schools/apply' ? '/dashboard/schools/apply' :
               path == '/provider/apply' ? '/provider/apply' :
               path.startsWith('/provider/rooms/') ? '/provider' :
               path == '/dashboard/bookings/create' && result != 'created' ? '/dashboard/rooms' : '/dashboard/bookings';
-            redirect(response, '$target?result=$result');
+            final query = fields['q'] ?? '';
+            redirect(response, Uri(path: target, queryParameters: {
+              'result': result,
+              if (path == '/dashboard/groups/chat' && result != 'missing') 'id': fields['id']!,
+              if (path == '/dashboard/groups/membership' && query.isNotEmpty && query.length <= 80) 'q': query,
+            }).toString());
           } on FormatException {
             response.statusCode = HttpStatus.badRequest;
           } on HttpException {
@@ -524,7 +1034,47 @@ Future<void> main(List<String> args) async {
       }
       final user = store == null ? null : await store.currentUser(request);
       RenderedPage page;
-      if (path == '/login' && store != null) {
+      if (path == '/lehrer') {
+        final schools = user == null || store == null ? <Map<String, dynamic>>[] :
+          await store.teacherApplicationOptions(user.id);
+        final applications = user == null || store == null ? <Map<String, dynamic>>[] :
+          await store.teacherApplicationsForUser(user.id);
+        final verified = user == null || store == null ? <Map<String, dynamic>>[] :
+          await store.verifiedTeacherSchools(user.id);
+        page = renderPage(path, english, content,
+          bodyOverride: teacherApplicationPage(user?.name, schools, applications,
+            verified, request.uri.queryParameters['result']),
+          titleOverride: 'Lehrer werden', statusOverride: 200, signedIn: user != null);
+      } else if (path == '/admin/teachers' && user != null && store != null) {
+        page = user.isAdmin
+          ? renderPage(path, english, content,
+              bodyOverride: teacherAdminPage(await store.teacherApplicationsForReview(user.id),
+                request.uri.queryParameters['result']),
+              titleOverride: 'Lehrkräfte-Bewerbungen', statusOverride: 200, signedIn: true)
+          : renderPage(path, english, content, statusOverride: 404, signedIn: true);
+      } else if (path == '/Tutor' || path == '/tutor') {
+        final status = user == null || store == null ? null : await store.tutorApplicationStatus(user.id);
+        page = renderPage(path, english, content,
+          bodyOverride: tutorApplicationPage(tutorAgreement, user, status, request.uri.queryParameters['result']),
+          titleOverride: 'Als Tutor bewerben', statusOverride: 200, signedIn: user != null);
+      } else if (path == '/tutorenvereinbarung') {
+        page = renderPage(path, english, content,
+          bodyOverride: '<div class="stack"><p><a href="/Tutor">Als Tutor bewerben</a></p>$tutorAgreement</div>',
+          titleOverride: 'Tutorenvereinbarung von BenConnect',
+          statusOverride: 200, signedIn: user != null);
+      } else if (path == '/Tutor/consent' && store != null) {
+        final token = request.uri.queryParameters['token'] ?? '';
+        final applicant = await store.tutorGuardianApplicant(token, user?.id);
+        page = renderPage(path, english, content,
+          bodyOverride: tutorConsentPage(token, applicant, request.uri.queryParameters['result']),
+          titleOverride: 'Elternentscheidung zur Tutorentätigkeit', statusOverride: 200, signedIn: user != null);
+      } else if (path == '/admin/tutors' && user != null && store != null) {
+        page = user.isAdmin
+          ? renderPage(path, english, content,
+              bodyOverride: tutorAdminPage(await store.tutorApplicationsForReview(user.id), request.uri.queryParameters['result']),
+              titleOverride: 'Tutorbewerbungen', statusOverride: 200, signedIn: true)
+          : renderPage(path, english, content, statusOverride: 404, signedIn: true);
+      } else if (path == '/login' && store != null) {
         final next = safeLoginReturn(request.uri.queryParameters['next']);
         if (user != null) {
           redirect(response, next ?? '/dashboard');
@@ -574,6 +1124,17 @@ Future<void> main(List<String> args) async {
         page = renderPage(path, english, content,
           bodyOverride: dashboardPage(user, groups, bookings, english),
           titleOverride: 'Dashboard', statusOverride: 200, signedIn: true);
+      } else if (path == '/dashboard/groups/chat' && user != null && store != null) {
+        final id = request.uri.queryParameters['id'] ?? '';
+        final cursor = request.uri.queryParameters['before'];
+        final chat = await store.groupChat(user.id, id, cursor != null && validUuid(cursor) ? cursor : null);
+        final title = english ? 'Group chat' : 'Gruppenchat';
+        page = renderPage(path, english, content,
+          bodyOverride: chat == null
+            ? '<div class="stack"><h1>$title</h1><p>${english ? 'This chat is unavailable.' : 'Dieser Chat ist nicht verfügbar.'}</p></div>'
+            : groupChatPage(id, chat.name, chat.schoolId, chat.messages, chat.nextBefore, english,
+                older: cursor != null, invalid: request.uri.queryParameters['result'] == 'invalid'),
+          titleOverride: title, statusOverride: chat == null ? 404 : 200, signedIn: true);
       } else if (path == '/dashboard/groups' && user != null && store != null) {
         final query = (request.uri.queryParameters['q'] ?? '').trim();
         final groups = await store.groups(user.id, query.length > 80 ? query.substring(0, 80) : query);
@@ -610,6 +1171,52 @@ Future<void> main(List<String> args) async {
         page = renderPage(path, english, content,
           bodyOverride: schoolsPage(schools, english),
           titleOverride: english ? 'My schools' : 'Meine Schulen', statusOverride: 200, signedIn: true);
+      } else if (path == '/dashboard/classrooms' && user != null && store != null) {
+        final schools = await store.classroomSchools(user.id);
+        final classrooms = await store.myClassrooms(user.id);
+        page = renderPage(path, english, content,
+          bodyOverride: classroomDashboardPage(schools, classrooms, request.uri.queryParameters['result']),
+          titleOverride: 'Meine Klassenhomepages', statusOverride: 200, signedIn: true);
+      } else if (path.startsWith('/dashboard/classrooms/') &&
+          path.split('/').length == 6 && path.split('/')[4] == 'assignments' &&
+          user != null && store != null) {
+        final classroomId = path.split('/')[3];
+        final assignmentId = path.split('/')[5];
+        final classroom = await store.managedClassroom(user.id, classroomId);
+        final assignment = classroom == null ? null :
+          await store.classroomAssignment(classroomId, assignmentId, user.id);
+        if (classroom == null || assignment == null ||
+            !{'OWNER', 'ADMIN', 'TEACHER'}.contains(classroom['role'])) {
+          page = renderPage(path, english, content, statusOverride: 404, signedIn: true);
+        } else {
+          final submissions = await store.classroomSubmissionsForTeacher(
+            user.id, classroomId, assignmentId);
+          final files = <String, List<Map<String, dynamic>>>{};
+          for (final submission in submissions) {
+            final id = submission['id'] as String;
+            files[id] = await store.classroomSubmissionFiles(id);
+          }
+          page = renderPage(path, english, content,
+            bodyOverride: classroomSubmissionsPage(classroom, assignment, submissions,
+              request.uri.queryParameters['result'], files),
+            titleOverride: 'Hausaufgabenabgaben', statusOverride: 200, signedIn: true);
+        }
+      } else if (path.startsWith('/dashboard/classrooms/') && path.split('/').length == 4 &&
+          user != null && store != null) {
+        final classroomId = path.split('/').last;
+        final classroom = await store.managedClassroom(user.id, classroomId);
+        if (classroom == null || !{'OWNER', 'ADMIN', 'TEACHER'}.contains(classroom['role'])) {
+          page = renderPage(path, english, content, statusOverride: 404, signedIn: true);
+        } else {
+          final announcements = await store.classroomContent(classroomId, 'announcements');
+          final assignments = await store.classroomContent(classroomId, 'assignments');
+          final teachers = await store.classroomTeachers(user.id, classroomId);
+          final students = await store.classroomStudents(user.id, classroomId);
+          page = renderPage(path, english, content,
+            bodyOverride: classroomManagePage(classroom, announcements, assignments,
+              teachers, students, request.uri.queryParameters['result']),
+            titleOverride: classroom['name'] as String, statusOverride: 200, signedIn: true);
+        }
       } else if (path == '/dashboard/schools/apply' && user != null && store != null) {
         final application = await store.schoolApplication(user.id);
         page = renderPage(path, english, content,

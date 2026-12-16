@@ -83,11 +83,17 @@ String dashboardPage(UserAccount user, List<Map<String, dynamic>> groups,
   final bookingItems = bookings.isEmpty
       ? '<p>${en ? 'You have no upcoming bookings.' : 'Du hast keine anstehenden Reservierungen.'}</p>'
       : '<ul>${bookings.map((booking) => '<li>${escape(booking['startLocal'] as String)} · ${escape(booking['roomName'] as String)}</li>').join()}</ul>';
-  return '''<div class="stack">
-    <h1 class="break">${en ? 'Hello' : 'Hallo'}, ${escape(user.name)}</h1>
-    ${user.isAdmin ? '<a href="/admin" class="button secondary dashboard-shortcut">${en ? 'Open administration' : 'Verwaltung öffnen'}</a>' : ''}
-    <section class="card stack"><h2>${en ? 'My study groups' : 'Meine Lerngruppen'}</h2>$groupItems<a class="button dashboard-shortcut" href="/dashboard/groups">${en ? 'Browse study groups' : 'Lerngruppen ansehen'}</a></section>
-    <section class="card stack"><h2>${en ? 'Upcoming bookings' : 'Anstehende Reservierungen'}</h2>$bookingItems<a class="button dashboard-shortcut" href="/dashboard/bookings">${en ? 'View my bookings' : 'Meine Buchungen ansehen'}</a></section>
+  return '''<div class="stack dashboard-home">
+    <header class="dashboard-hero">
+      <p class="dashboard-kicker">${en ? 'Overview' : 'Übersicht'}</p>
+      <h1 class="break">${en ? 'Hello' : 'Hallo'}, ${escape(user.name)}</h1>
+      <p class="dashboard-intro">${en ? 'Your study groups and upcoming bookings at a glance.' : 'Deine Lerngruppen und anstehenden Reservierungen auf einen Blick.'}</p>
+      ${user.isAdmin ? '<a href="/admin" class="button secondary dashboard-shortcut">${en ? 'Open administration' : 'Verwaltung öffnen'}</a>' : ''}
+    </header>
+    <div class="grid dashboard-grid">
+      <section class="card dashboard-card stack"><h2>${en ? 'My study groups' : 'Meine Lerngruppen'}</h2>$groupItems<a class="button dashboard-shortcut" href="/dashboard/groups">${en ? 'Browse study groups' : 'Lerngruppen ansehen'}</a></section>
+      <section class="card dashboard-card stack"><h2>${en ? 'Upcoming bookings' : 'Anstehende Reservierungen'}</h2>$bookingItems<a class="button dashboard-shortcut" href="/dashboard/bookings">${en ? 'View my bookings' : 'Meine Buchungen ansehen'}</a></section>
+    </div>
   </div>''';
 }
 
@@ -172,6 +178,7 @@ String schoolDetailPage(Map<String, dynamic> school, List<Map<String, dynamic>> 
       ${groups.map((group) => '''<article class="card stack break"><h3>${escape(group['name'] as String)}</h3>
         <p>${escape(group['subject'] as String)} · ${group['members']}/${group['capacity']} ${en ? 'places' : 'Plätze'}</p>
         <p>${escape(group['description'] as String)}</p>
+        ${group['joined'] == true ? groupChatLink(group['id'] as String, en) : ''}
         <form method="post" action="/dashboard/schools/membership"><input type="hidden" name="schoolId" value="$schoolId">
           <input type="hidden" name="groupId" value="${escape(group['id'] as String)}">
           <button name="intent" value="${group['joined'] == true ? 'leave' : 'join'}">${group['joined'] == true ? (en ? 'Leave group' : 'Gruppe verlassen') : (en ? 'Join group' : 'Gruppe beitreten')}</button>
@@ -199,6 +206,113 @@ String adminRename(String id, String intent, String name, String label, int maxL
     <button name="intent" value="$intent">$label speichern</button>
   </form></details>''';
 
+String tutorApplicationPage(String agreement, UserAccount? user, String? status, String? result) {
+  final responsibilityDate = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+  final messages = {
+    'invalid': 'Gib ein gültiges Geburtsdatum an und bestätige beide Bedingungen.',
+    'guardianEmail': 'Gib für die Elternzustimmung eine gültige E-Mail-Adresse ein, die sich von deiner eigenen unterscheidet.',
+    'mailUnavailable': 'Die Zustimmungsanfrage konnte nicht versendet werden. Bitte versuche es später erneut.',
+    'wait': 'Die Anfrage kann frühestens nach fünf Minuten erneut versendet werden.',
+    'sent': 'Die Zustimmungsanfrage wurde per E-Mail verschickt.',
+    'exists': 'Deine Bewerbung wird bereits geprüft. Bitte warte auf eine Entscheidung.',
+  };
+  final states = {
+    'AWAITING_GUARDIAN': 'Deine Bewerbung wartet auf die Zustimmung eines Sorgeberechtigten.',
+    'PENDING_REVIEW': 'Deine Bewerbung liegt der Verwaltung zur Prüfung vor.',
+    'GUARDIAN_DECLINED': 'Die Zustimmung zur Tutorentätigkeit wurde abgelehnt.',
+    'APPROVED': 'Deine Tutorenberechtigung ist freigeschaltet.',
+    'REJECTED': 'Deine Bewerbung wurde abgelehnt.',
+  };
+  final message = messages[result];
+  return '''
+  <div class="stack" lang="de">
+    <section class="card stack narrow">
+      <h1>Als Tutor bewerben</h1>
+      ${message == null ? '' : '<p role="status">$message</p>'}
+      ${user == null ? '<p><a class="button" href="/login?next=%2FTutor">Zur Bewerbung anmelden</a></p>' :
+        status == null || status == 'REJECTED' || status == 'GUARDIAN_DECLINED' || status == 'APPROVED' ? '''
+        ${status == null ? '' : '<p role="status">${states[status]} Du kannst dich erneut bewerben.</p>'}
+        ${status == 'APPROVED' ? '<p>Bei einer erneuten Bewerbung wird deine Tutorenberechtigung bis zur erneuten Prüfung pausiert.</p>' : ''}
+        <form class="stack" method="post" action="/Tutor/apply">
+          <label>Geburtsdatum<input type="date" name="birthDate" autocomplete="bday" required></label>
+          <label>E-Mail eines Sorgeberechtigten (wenn du unter 18 bist)
+            <input type="email" name="guardianEmail" maxlength="254">
+          </label>
+          <label class="cluster"><input type="checkbox" name="terms" value="accepted" required>
+            <span>Ich akzeptiere die <a href="/terms?lang=de" target="_blank" rel="noopener">Nutzungsbedingungen</a>.</span>
+          </label>
+          <label class="cluster"><input type="checkbox" name="agreement" value="$tutorAgreementVersion" required>
+            <span>Ich akzeptiere die <a href="#tutor-agreement">Tutorenvereinbarung</a>.</span>
+          </label>
+          <section class="card stack" aria-labelledby="responsibility-title">
+            <h2 id="responsibility-title">Zustimmung zur Übernahme der Tutorenverantwortung</h2>
+            <p>Hiermit bestätige ich, dass ich die Nutzungsbedingungen und die Tutorenvereinbarung von BenConnect vollständig gelesen und verstanden habe.</p>
+            <p>Ich erkläre mich ausdrücklich damit einverstanden, bei den von mir eigenständig organisierten Lerngruppen die vereinbarte Aufsichtspflicht über die teilnehmenden Schüler zu übernehmen.</p>
+            <p>Ich bestätige, dass ich persönlich geeignet und rechtlich berechtigt bin, diese Aufgabe wahrzunehmen und dass alle erforderlichen Genehmigungen und Zustimmungen vorliegen.</p>
+            <p>Ich verpflichte mich, die Teilnehmer angemessen zu beaufsichtigen, Gefahren möglichst zu verhindern, die geltenden gesetzlichen Vorschriften einzuhalten und Schäden sowie besondere Vorfälle ordnungsgemäß zu dokumentieren.</p>
+            <p>Mir ist bewusst, dass ich nach den gesetzlichen Vorschriften für Schäden haften kann, die durch eine schuldhafte Verletzung meiner Aufsichts-, Sorgfalts- oder sonstigen Pflichten entstehen.</p>
+            <p>Mir ist bekannt, dass BenConnect ausschließlich die digitale Vermittlungsplattform bereitstellt und dadurch keine Aufsichtspflicht für meine Lerngruppen übernimmt.</p>
+            <p>Ich akzeptiere diese Vereinbarung verbindlich.</p>
+            <label>Vor- und Nachname
+              <input name="responsibilityName" value="${escape(user.name)}" minlength="3" maxlength="120" autocomplete="name" required>
+            </label>
+            <p>Datum: $responsibilityDate (wird beim Absenden gespeichert)</p>
+            <label class="cluster"><input type="checkbox" name="responsibility" value="$tutorResponsibilityVersion" required>
+              <span>Ich akzeptiere die Tutorenvereinbarung und übernehme die darin geregelten Aufsichts- und Sorgfaltspflichten.</span>
+            </label>
+          </section>
+          <div><button>Bewerbung abschicken</button></div>
+        </form>''' :
+        '<p role="status">${states[status]}</p>${status == 'AWAITING_GUARDIAN' ?
+          '<form method="post" action="/Tutor/resend"><button class="secondary">Zustimmungsanfrage erneut senden</button></form>' : ''}'}
+    </section>
+    <div id="tutor-agreement">$agreement</div>
+  </div>''';
+}
+
+String tutorConsentPage(String token, String? applicant, String? result) {
+  final message = switch (result) {
+    'approved' => 'Ihre Zustimmung wurde gespeichert. BenConnect prüft nun die Bewerbung.',
+    'declined' => 'Ihre Ablehnung wurde gespeichert.',
+    _ => 'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.',
+  };
+  return '''
+  <section class="stack narrow" lang="de">
+    <h1>Elternentscheidung zur Tutorentätigkeit</h1>
+    ${applicant == null ? '<p role="status">$message</p>' : '''
+      <p>${escape(applicant)} hat sich bei BenConnect als Tutor beworben.</p>
+      <p><a href="/tutorenvereinbarung">Tutorenvereinbarung lesen</a></p>
+      <form class="card stack" method="post" action="/Tutor/consent">
+        <input type="hidden" name="token" value="${escape(token)}">
+        <div class="cluster">
+          <button name="decision" value="approve">Tutorentätigkeit zustimmen</button>
+          <button class="secondary" name="decision" value="decline">Tutorentätigkeit ablehnen</button>
+        </div>
+      </form>'''}
+  </section>''';
+}
+
+String tutorAdminPage(List<Map<String, dynamic>> applications, String? result) => '''
+  <div class="stack" lang="de">
+    <h1>Tutorbewerbungen</h1><p><a href="/admin">Zur Verwaltung</a></p>
+    ${result == null ? '' : '<p role="status">${result == 'saved' ? 'Entscheidung gespeichert.' : 'Diese Bewerbung kann derzeit nicht bearbeitet werden.'}</p>'}
+    ${applications.isEmpty ? '<p>Keine offenen Tutorbewerbungen.</p>' : ''}
+    ${applications.map((application) {
+      final ready = application['status'] == 'PENDING_REVIEW';
+      final consent = application['guardianConsented'] == true;
+      final needsConsent = application['requiresGuardianConsent'] == true;
+      return '''<article class="card stack break">
+        <h2>${escape(application['name'] as String)}</h2>
+        <p>${needsConsent ? (consent ? 'Elternzustimmung liegt vor.' : 'Wartet auf Elternzustimmung.') : 'Elternzustimmung nicht erforderlich.'}</p>
+        ${ready ? '''<form class="cluster" method="post" action="/admin/tutors">
+          <input type="hidden" name="userId" value="${escape(application['userId'] as String)}">
+          <button name="decision" value="approve">Freischalten</button>
+          <button class="secondary" name="decision" value="decline">Ablehnen</button>
+        </form>''' : ''}
+      </article>''';
+    }).join()}
+  </div>''';
+
 String adminPage(List<Map<String, dynamic>> schools,
     List<Map<String, dynamic>> partners,
     {required String adminId, required List<Map<String, dynamic>> users,
@@ -209,7 +323,7 @@ String adminPage(List<Map<String, dynamic>> schools,
     required List<Map<String, dynamic>> bookings,
     String? result}) => '''
 <div class="stack"><h1>Verwaltung</h1>
-  <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a></div>
+  <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a><a href="/admin/tutors">Tutorbewerbungen</a><a href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
   ${result == null ? '' : '<p role="status">${result == 'saved' ? 'Änderung gespeichert.' : result == 'partnerExists' ? 'Das Konto hat bereits einen Partnerzugang.' : 'Datensatz nicht verfügbar.'}</p>'}
   <section class="card stack"><h2>Offene Schulanträge</h2>
     ${schools.isEmpty ? '<p>Keine offenen Schulanträge.</p>' : ''}
@@ -514,6 +628,7 @@ String groupsPage(List<Map<String, dynamic>> groups, String query, bool en, {Str
     <h2>${escape(group['name'] as String)}</h2>
     <p>${escape(group['subject'] as String)} · ${group['members']}/${group['capacity']} ${en ? 'places' : 'Plätze'}</p>
     <p>${escape(group['description'] as String)}</p>
+    ${group['owner'] != null ? groupChatLink(group['id'] as String, en) : ''}
     ${group['owner'] == true ? '''<details><summary>${en ? 'Manage group' : 'Gruppe verwalten'}</summary>
       <form method="post" action="/dashboard/groups/edit" class="stack">
         <input type="hidden" name="id" value="${group['id']}">${groupFields(en, group)}<button>${en ? 'Save changes' : 'Änderungen speichern'}</button>
@@ -521,12 +636,52 @@ String groupsPage(List<Map<String, dynamic>> groups, String query, bool en, {Str
       <details><summary>${en ? 'Delete group' : 'Gruppe löschen'}</summary><form method="post" action="/dashboard/groups/delete">
         <input type="hidden" name="id" value="${group['id']}"><button class="secondary">${en ? 'Permanently delete group' : 'Gruppe dauerhaft löschen'}</button>
       </form></details>
-    </details>''' : '''<form method="post" action="/dashboard/groups/membership">
+    </details>''' : group['owner'] == null && (group['members'] as int) >= (group['capacity'] as int)
+      ? '<p>${en ? 'This study group is full.' : 'Diese Lerngruppe ist voll.'}</p>'
+      : '''<form method="post" action="/dashboard/groups/membership">
       <input type="hidden" name="id" value="${group['id']}">
-      <button name="intent" value="${group['owner'] == null ? 'join' : 'leave'}">${group['owner'] == null ? (en ? 'Join group' : 'Gruppe beitreten') : (en ? 'Leave group' : 'Gruppe verlassen')}</button>
+      <input type="hidden" name="q" value="${escape(query)}">
+      <button class="${group['owner'] == null ? '' : 'secondary'}" name="intent" value="${group['owner'] == null ? 'join' : 'leave'}">${group['owner'] == null ? (en ? 'Join group' : 'Gruppe beitreten') : (en ? 'Leave group' : 'Gruppe verlassen')}</button>
     </form>'''}
   </article>''').join()}</div>
 </div>''';
+}
+
+String groupChatLink(String id, bool en) => '<div><a class="button secondary" href="/dashboard/groups/chat?id=${escape(id)}">'
+  '${en ? 'Open group chat' : 'Gruppenchat öffnen'}</a></div>';
+
+String groupChatPage(String id, String groupName, String? schoolId,
+    List<Map<String, dynamic>> messages, String? nextBefore, bool en,
+    {required bool older, required bool invalid}) {
+  final path = '/dashboard/groups/chat?id=${escape(id)}';
+  final back = schoolId == null ? '/dashboard/groups' : '/dashboard/schools/${escape(schoolId)}';
+  final items = messages.reversed.map((message) {
+    final author = message['author'] as Map<String, Object?>;
+    final createdAt = (message['createdAt'] as DateTime).toUtc();
+    final iso = createdAt.toIso8601String();
+    final date = iso.substring(0, 10);
+    final time = iso.substring(11, 16);
+    return '<li class="card stack"><strong>${escape(author['name'] as String)}</strong>'
+      '<time class="muted" datetime="$iso">$date $time UTC</time>'
+      '<p class="group-chat-text">${escape(message['text'] as String)}</p></li>';
+  }).join();
+  return '''
+  <div class="stack narrow">
+    <h1>${en ? 'Group chat' : 'Gruppenchat'}</h1>
+    <p class="break">${escape(groupName)}</p>
+    <div class="cluster">
+      <a href="$back">${en ? 'Back to study groups' : 'Zurück zu den Lerngruppen'}</a>
+      <a href="$path">${older ? (en ? 'Latest messages' : 'Neueste Nachrichten') : (en ? 'Refresh chat' : 'Chat aktualisieren')}</a>
+      ${nextBefore == null ? '' : '<a href="$path&amp;before=${escape(nextBefore)}">${en ? 'Older messages' : 'Ältere Nachrichten'}</a>'}
+    </div>
+    ${items.isEmpty ? '<p>${en ? 'No messages to show.' : 'Keine Nachrichten vorhanden.'}</p>' : '<ol class="stack group-chat-list">$items</ol>'}
+    ${invalid ? '<p class="error" role="alert">${en ? 'Enter a message of up to 2,000 characters.' : 'Gib eine Nachricht mit bis zu 2.000 Zeichen ein.'}</p>' : ''}
+    <form method="post" action="/dashboard/groups/chat" class="card stack">
+      <input type="hidden" name="id" value="${escape(id)}">
+      <label>${en ? 'Message' : 'Nachricht'}<textarea name="text" maxlength="2000" rows="3" required></textarea></label>
+      <div><button>${en ? 'Send message' : 'Nachricht senden'}</button></div>
+    </form>
+  </div>''';
 }
 
 String roomsPage(List<Map<String, dynamic>> rooms,

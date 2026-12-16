@@ -75,6 +75,58 @@ paths:
     post: { operationId: editGroup, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
   /groups/delete:
     post: { operationId: deleteGroup, requestBody: { $ref: '#/components/requestBodies/Fields' }, responses: { '200': { $ref: '#/components/responses/Result' } } }
+  /groups/{id}/messages:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: listGroupMessages
+      parameters:
+        - in: query
+          name: before
+          description: nextBefore aus der vorherigen Antwort
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Bis zu 50 Nachrichten mit den neuesten zuerst
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages, nextBefore]
+                properties:
+                  messages:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/GroupMessage' }
+                  nextBefore: { type: [string, 'null'], format: uuid }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Gruppe nicht gefunden oder keine Mitgliedschaft }
+        '422': { description: Ungültiger Seitenzeiger }
+    post:
+      operationId: sendGroupMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201':
+          description: Nachricht gespeichert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässiger Origin bei Cookie-Anmeldung }
+        '404': { description: Gruppe nicht gefunden oder keine Mitgliedschaft }
+        '422': { description: Ungültige Nachricht }
   /groups/{id}/join:
     post: { operationId: joinGroup, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Mitgliedschaft geändert } } }
   /groups/{id}/leave:
@@ -166,6 +218,19 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }
   schemas:
+    GroupMessage:
+      type: object
+      required: [id, text, createdAt, author]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+        author:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
     User:
       type: object
       required: [id, name, email, isAdmin]

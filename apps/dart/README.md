@@ -35,3 +35,17 @@ Die optionale Website-KI benötigt `WEBSITE_AI_URL` und `WEBSITE_AI_API_KEY`. Oh
 ## Native Apps
 
 Die [API für iOS und macOS](../../docs/native-api.md) verwendet widerrufbare Bearer-Sitzungen und stellt Profil, Lerngruppen, Räume, Buchungen, Schulen, Raumpartner und Verwaltung als JSON bereit. Die [OpenAPI-Spezifikation](../../docs/native-openapi.yaml) enthält die Endpunkte. Der Browser verwendet weiterhin Session-Cookies und die Origin-Prüfung.
+
+## Klassenhomepages (in Entwicklung)
+
+`/dashboard/classrooms` nutzt die vorhandene Schulmitgliedschaft. Nur von einer Schule freigeschaltete Lehrkräfte oder Schuladmins mit bestätigtem Konto können eine Homepage erstellen. Der neue Spitzname ist global eindeutig und bleibt in `ClassroomSlugHistory` dauerhaft für diese Klasse reserviert. Die öffentlichen Seiten werden anhand des exakten Hostnamens `spitzname.klassen.benconnect.cyou` aus der gemeinsamen Datenbank geladen.
+
+Klassenmitglieder melden sich zuerst beim zentralen BenConnect an. Ein zweiminütiger Einmalcode und ein Browser-Status-Cookie übertragen die Anmeldung auf die Klassen-Subdomain. Dort wird eine eigene Host-Cookie-Sitzung angelegt. Lehrer können Nachrichten und Hausaufgaben veröffentlichen, freigeschaltete Schulkonten hinzufügen und Abgaben mit privaten Rückmeldungen bearbeiten. Schüler können Text sowie bis zu drei PDF-, PNG-, JPG- oder TXT-Dateien pro Hausaufgabe abgeben (jeweils maximal 10 MB). Dateien sind nur für den abgebenden Schüler und berechtigte Lehrkräfte seiner Klasse abrufbar. Öffentliche Abfragen liefern nur veröffentlichte öffentliche Inhalte.
+
+Im Klassenbereich können Lehrkräfte die Homepage wie eine Pinnwand gestalten: Willkommen, Nachrichten und Hausaufgaben ein- oder ausblenden, die Karten per Ziehen oder Tasten anordnen und eigene Textkarten ergänzen. Schüler können die Pinnwand ansehen, aber nicht bearbeiten.
+
+Die SQL-Migration und das Prisma-Modell liegen zusammen unter `packages/core/prisma`. Der Nginx-Serverblock aus `infrastructure/nginx/classrooms.conf` ist seit dem 16. Dezember 2026 für `*.klassen.benconnect.cyou` aktiv und verwendet das gemeinsame Wildcard-Zertifikat. Der im Projektauftrag beschriebene Funktionsumfang ist weiterhin nur teilweise umgesetzt.
+
+## Lehrer werden
+
+Auf `/lehrer` können angemeldete Konten mit bestätigter E-Mail eine Bewerbung für eine bestehende Schule einreichen. Ein BenConnect-Admin prüft sie unter `/admin/teachers`. Erst seine Freigabe erstellt oder aktualisiert die Schulmitgliedschaft mit der Rolle `TEACHER`; vorhandene `ADMIN`-Rollen bleiben erhalten. Danach erscheint die Schule unter `/dashboard/classrooms` zum Erstellen einer Klassenhomepage. Eine E-Mail-Adresse allein löst keine Freigabe aus. Die Startseite verlinkt auf `/lehrer` und den bestehenden Tutor-Antrag unter `/Tutor`.

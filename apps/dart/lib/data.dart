@@ -9,6 +9,9 @@ import 'package:postgres/postgres.dart';
 
 import 'mail.dart';
 
+const tutorAgreementVersion = '2026-12-15';
+const tutorResponsibilityVersion = '2026-12-15';
+
 typedef UserAccount = ({String id, String name, String email, bool isAdmin});
 
 Future<String> _hashPasswordAsync(String password) =>
@@ -30,7 +33,9 @@ class DataStore {
 
   Iterable<String> sessionTokens(HttpRequest request) sync* {
     for (final cookie in request.cookies) {
-      if (cookie.name != '__Secure-better-auth.session_token' &&
+      final classroomHost = (request.headers.host ?? '').endsWith('.klassen.benconnect.cyou');
+      if (classroomHost && cookie.name != '__Host-benconnect-classroom') continue;
+      if (!classroomHost && cookie.name != '__Secure-better-auth.session_token' &&
           cookie.name != 'better-auth.session_token') continue;
       String encoded;
       try {
@@ -272,13 +277,14 @@ class DataStore {
     }
     _expireSessionCookie(request.response, '__Secure-better-auth.session_token');
     _expireSessionCookie(request.response, 'better-auth.session_token');
+    _expireSessionCookie(request.response, '__Host-benconnect-classroom');
   }
 
   void _expireSessionCookie(HttpResponse response, String name) {
     response.cookies.add(Cookie(name, '')
       ..path = '/'
       ..httpOnly = true
-      ..secure = name.startsWith('__Secure-')
+      ..secure = name.startsWith('__Secure-') || name.startsWith('__Host-')
       ..sameSite = SameSite.lax
       ..maxAge = 0);
   }
@@ -743,6 +749,138 @@ class DataStore {
       }
       return 'submitted';
     });
+  }
+
+  Future<String?> tutorApplicationStatus(String userId) async {
+    final result = await rows('SELECT status::text FROM "TutorApplication" WHERE "userId" = @userId',
+      {'userId': userId});
+    return result.firstOrNull?['status'] as String?;
+  }
+
+  Future<String> submitTutorApplication(UserAccount user, Map<String, String> fields,
+      MailService? mail, String origin) async {
+    final input = fields['birthDate'] ?? '';
+    final responsibilityName = (fields['responsibilityName'] ?? '').trim();
+    final birth = DateTime.tryParse(input);
+    final now = DateTime.now().toUtc();
+    if (fields['agreement'] != tutorAgreementVersion || fields['terms'] != 'accepted' ||
+        fields['responsibility'] != tutorResponsibilityVersion ||
+        responsibilityName.length < 3 || responsibilityName.length > 120 ||
+        !RegExp(r'^\S+(?:\s+\S+)+$').hasMatch(responsibilityName) ||
+        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(input) || birth == null ||
+        birth.toIso8601String().substring(0, 10) != input ||
+        birth.isAfter(DateTime(now.year, now.month, now.day)) || birth.year < now.year - 120) {
+      return 'invalid';
+    }
+    final birthday = (birth.month, birth.day);
+    final today = (now.month, now.day);
+    final under18 = now.year - birth.year < 18 || (now.year - birth.year == 18 &&
+        (today.$1 < birthday.$1 || today.$1 == birthday.$1 && today.$2 < birthday.$2));
+    final guardianEmail = (fields['guardianEmail'] ?? '').trim().toLowerCase();
+    if (under18 && (!_validEmail(guardianEmail) || guardianEmail == user.email.toLowerCase())) {
+      return 'guardianEmail';
+    }
+    if (under18 && mail == null) return 'mailUnavailable';
+    final inserted = await rows('''
+      INSERT INTO "TutorApplication" ("userId", "agreementVersion", "responsibilityName",
+        "responsibilityVersion", "responsibilityAcceptedAt", status,
+        "requiresGuardianConsent", "guardianEmail")
+      VALUES (@userId, @version, @name, @responsibilityVersion, now(),
+        CAST(@status AS "TutorApplicationStatus"), @under18, @email)
+      ON CONFLICT ("userId") DO UPDATE SET
+        "agreementVersion" = EXCLUDED."agreementVersion",
+        "responsibilityName" = EXCLUDED."responsibilityName",
+        "responsibilityVersion" = EXCLUDED."responsibilityVersion",
+        "responsibilityAcceptedAt" = EXCLUDED."responsibilityAcceptedAt",
+        status = EXCLUDED.status,
+        "requiresGuardianConsent" = EXCLUDED."requiresGuardianConsent",
+        "guardianEmail" = EXCLUDED."guardianEmail",
+        "guardianTokenHash" = NULL,
+        "guardianExpiresAt" = NULL,
+        "guardianSentAt" = NULL,
+        "guardianConsentedAt" = NULL,
+        "reviewedAt" = NULL,
+        "submittedAt" = now()
+      WHERE "TutorApplication".status IN ('REJECTED', 'GUARDIAN_DECLINED', 'APPROVED')
+      RETURNING "userId"
+    ''', {'userId': user.id, 'version': tutorAgreementVersion,
+      'name': responsibilityName, 'responsibilityVersion': tutorResponsibilityVersion,
+      'status': under18 ? 'AWAITING_GUARDIAN' : 'PENDING_REVIEW',
+      'under18': under18, 'email': under18 ? guardianEmail : null});
+    if (inserted.isEmpty) return 'exists';
+    return under18 ? sendTutorGuardianConsent(user, mail, origin) : 'submitted';
+  }
+
+  Future<String> sendTutorGuardianConsent(UserAccount user, MailService? mail, String origin) async {
+    if (mail == null) return 'mailUnavailable';
+    final token = _randomToken(32);
+    final pending = await rows('''
+      UPDATE "TutorApplication" SET "guardianTokenHash" = @hash, "guardianSentAt" = now(),
+        "guardianExpiresAt" = now() + interval '7 days'
+      WHERE "userId" = @userId AND status = 'AWAITING_GUARDIAN'
+        AND ("guardianSentAt" IS NULL OR "guardianSentAt" <= now() - interval '5 minutes')
+      RETURNING "guardianEmail"
+    ''', {'hash': _hmac('tutor-guardian:$token'), 'userId': user.id});
+    if (pending.isEmpty) return 'wait';
+    final link = Uri.parse(origin).replace(path: '/Tutor/consent', queryParameters: {'token': token});
+    try {
+      await mail.sendTutorConsent(pending.first['guardianEmail'] as String, user.name, link);
+      return 'sent';
+    } catch (_) {
+      return 'mailUnavailable';
+    }
+  }
+
+  Future<String?> tutorGuardianApplicant(String token, String? viewerId) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)) return null;
+    final result = await rows('''
+      SELECT u.name FROM "TutorApplication" a JOIN "User" u ON u.id = a."userId"
+      WHERE a."guardianTokenHash" = @hash AND a.status = 'AWAITING_GUARDIAN'
+        AND a."guardianExpiresAt" > now() AND a."userId" IS DISTINCT FROM CAST(@viewerId AS text)
+    ''', {'hash': _hmac('tutor-guardian:$token'), 'viewerId': viewerId});
+    return result.firstOrNull?['name'] as String?;
+  }
+
+  Future<bool> decideTutorGuardianConsent(String token, String? viewerId, bool approve) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)) return false;
+    final result = await rows('''
+      UPDATE "TutorApplication" SET status = CAST(@status AS "TutorApplicationStatus"),
+        "guardianConsentedAt" = CASE WHEN CAST(@approve AS boolean) THEN now() END,
+        "guardianTokenHash" = NULL, "guardianExpiresAt" = NULL, "guardianEmail" = NULL
+      WHERE "guardianTokenHash" = @hash AND status = 'AWAITING_GUARDIAN' AND "guardianExpiresAt" > now()
+        AND "userId" IS DISTINCT FROM CAST(@viewerId AS text)
+      RETURNING "userId"
+    ''', {'hash': _hmac('tutor-guardian:$token'), 'viewerId': viewerId, 'approve': approve,
+      'status': approve ? 'PENDING_REVIEW' : 'GUARDIAN_DECLINED'});
+    return result.isNotEmpty;
+  }
+
+  Future<List<Map<String, dynamic>>> tutorApplicationsForReview(String adminId) => rows('''
+    SELECT a."userId", u.name, a.status::text, a."requiresGuardianConsent",
+      a."guardianConsentedAt" IS NOT NULL AS "guardianConsented"
+    FROM "TutorApplication" a JOIN "User" u ON u.id = a."userId"
+    WHERE a.status IN ('AWAITING_GUARDIAN', 'PENDING_REVIEW')
+      AND EXISTS (SELECT 1 FROM "User" admin WHERE admin.id = @adminId AND admin."isAdmin")
+    ORDER BY a.status = 'PENDING_REVIEW' DESC, a."submittedAt", a."userId"
+    LIMIT 100
+  ''', {'adminId': adminId});
+
+  Future<bool> reviewTutorApplication(String adminId, String userId, bool approve) async {
+    final result = await rows('''
+      WITH reviewed AS (
+        UPDATE "TutorApplication" SET status = CAST(@status AS "TutorApplicationStatus"), "reviewedAt" = now()
+        WHERE "userId" = @userId AND status = 'PENDING_REVIEW'
+          AND (NOT "requiresGuardianConsent" OR "guardianConsentedAt" IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM "User" admin WHERE admin.id = @adminId AND admin."isAdmin" AND admin."emailVerified")
+        RETURNING "userId", status
+      ), wallet AS (
+        INSERT INTO "TutorWallet" ("userId", points)
+        SELECT "userId", 0 FROM reviewed WHERE status = 'APPROVED'
+        ON CONFLICT ("userId") DO NOTHING
+      )
+      SELECT "userId" FROM reviewed
+    ''', {'adminId': adminId, 'userId': userId, 'status': approve ? 'APPROVED' : 'REJECTED'});
+    return result.isNotEmpty;
   }
 
   Future<List<Map<String, dynamic>>> pendingSchoolApplications() => rows('''
@@ -1274,6 +1412,61 @@ class DataStore {
       g.subject ILIKE '%' || @query || '%' OR g.name ILIKE '%' || @query || '%')
     ORDER BY g."createdAt" DESC, g.id DESC LIMIT 50
   ''', {'userId': userId, 'query': query});
+
+  // School groups require both memberships, including after a school removes a member.
+  static const _chatMembership = '''
+    FROM "GroupMember" gm JOIN "LearningGroup" g ON g.id = gm."groupId"
+    WHERE gm."userId" = @userId AND g.id = @groupId
+      AND (g."schoolId" IS NULL OR EXISTS (
+        SELECT 1 FROM "SchoolMember" sm WHERE sm."userId" = gm."userId" AND sm."schoolId" = g."schoolId"
+      ))
+  ''';
+
+  Future<({String name, String? schoolId, List<Map<String, dynamic>> messages, String? nextBefore})?>
+      groupChat(String userId, String groupId, String? before) async {
+    if (!_isUuid(groupId)) return null;
+    final result = await rows('''
+      WITH allowed AS (SELECT g.id, g.name, g."schoolId" $_chatMembership)
+      SELECT a.name AS "groupName", a."schoolId", m.id, m.text, m."createdAt",
+        m."authorId", u.name AS "authorName"
+      FROM allowed a
+      LEFT JOIN LATERAL (
+        SELECT m.* FROM "GroupMessage" m
+        WHERE m."groupId" = a.id AND (cast(@before as text) IS NULL OR
+          (m."createdAt", m.id) < (SELECT c."createdAt", c.id FROM "GroupMessage" c
+            WHERE c.id = @before AND c."groupId" = a.id))
+        ORDER BY m."createdAt" DESC, m.id DESC
+        LIMIT 51
+      ) m ON true
+      LEFT JOIN "User" u ON u.id = m."authorId"
+      ORDER BY m."createdAt" DESC, m.id DESC
+    ''', {'userId': userId, 'groupId': groupId, 'before': before});
+    if (result.isEmpty) return null;
+    final messages = result.where((row) => row['id'] != null).take(50).map((row) => {
+      'id': row['id'], 'text': row['text'], 'createdAt': row['createdAt'],
+      'author': {'id': row['authorId'], 'name': row['authorName']},
+    }).toList();
+    return (name: result.first['groupName'] as String, schoolId: result.first['schoolId'] as String?,
+      messages: messages, nextBefore: result.length > 50 ? messages.last['id'] as String : null);
+  }
+
+  Future<({String status, Map<String, dynamic>? message})>
+      sendGroupMessage(UserAccount user, String groupId, String input) async {
+    if (!_isUuid(groupId)) return (status: 'missing', message: null);
+    final text = input.trim();
+    if (text.isEmpty || text.length > 2000 || text.contains('\u0000')) {
+      return (status: 'invalid', message: null);
+    }
+    final result = await rows('''
+      INSERT INTO "GroupMessage" (id, "groupId", "authorId", text)
+      SELECT @id, g.id, gm."userId", @text $_chatMembership FOR KEY SHARE OF gm
+      RETURNING id, text, "createdAt"
+    ''', {'id': _uuid(), 'groupId': groupId, 'userId': user.id, 'text': text});
+    if (result.isEmpty) return (status: 'missing', message: null);
+    return (status: 'sent', message: {
+      ...result.first, 'author': {'id': user.id, 'name': user.name},
+    });
+  }
 
   Future<String> createGroup(String userId, Map<String, String> fields) async {
     final name = (fields['name'] ?? '').trim();
