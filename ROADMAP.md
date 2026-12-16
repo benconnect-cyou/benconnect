@@ -299,3 +299,11 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Die Migrationen `202612160004_classroom_submission_files` und `202612160005_classroom_board` bestanden zuerst in der isolierten Testdatenbank und wurden nach einem geprüften Backup produktiv angewendet. Isoliert bestätigt: Upload und Download, Abweisung anderer Schüler und Klassen, Lehrkraftzugriff, Dateigrenze, Typprüfung sowie Pinnwandbearbeitung und deren Rollensperre. Dart-Analyse, Dart-Sicherheitstest, Docker-Build, Prisma-Validierung, Typecheck, ESLint, zehn Vitest-Tests und `pnpm audit --prod` bestanden.
 - Live bestätigt: BenConnect, `/lehrer`, `/Tutor`, der Pinnwand-Code, `9d.klassen.benconnect.cyou`, interner Healthcheck und Beeps antworten mit HTTP 200. Unangemeldeter Dateizugriff liefert HTTP 404. Die gemeinsame Host-Isolationsprüfung bestand vor und nach dem Nginx-Reload. Produktiv wurden keine Testabgaben erzeugt.
 - Weitere im ursprünglichen Klassenauftrag genannte Module wie Kalender, Stundenplan und Benachrichtigungen sind noch nicht umgesetzt.
+
+### Rebuild-Etappe 1 · 16. Dezember 2026
+
+- Die bisherige Arbeitskopie wurde auf dem Branch `rebuild/benconnect-2.0` als Commit `333583f` gesichert (39 Dateien). Vor dem Commit fand ein Muster-Scan keine Zugangsdaten.
+- Bestätigt: `dart analyze` in `apps/dart` ohne Befunde, `tsc --noEmit` und `eslint .` jeweils mit Exit-Code 0.
+- Vitest lief mit `--configLoader runner` (eine Testdatei, vier Tests, alle bestanden). Ohne diesen Schalter bricht die Konfiguration unter Node 18.19.1 mit `ERR_REQUIRE_ESM` ab. Die Integrationstests benötigen eine Datenbank und liefen hier nicht.
+- Nicht bestätigt: Dart-Tests (`test`-Paket fehlt in `apps/dart/pubspec.yaml`), Flutter-Builds (kein Flutter-Projekt im Repository).
+- Die Bestandsaufnahme und der Etappenplan stehen in `docs/BENCONNECT-2.0-BESTANDSAUFNAHME.md`.
