@@ -307,3 +307,11 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Vitest lief mit `--configLoader runner` (eine Testdatei, vier Tests, alle bestanden). Ohne diesen Schalter bricht die Konfiguration unter Node 18.19.1 mit `ERR_REQUIRE_ESM` ab. Die Integrationstests benötigen eine Datenbank und liefen hier nicht.
 - Nicht bestätigt: Dart-Tests (`test`-Paket fehlt in `apps/dart/pubspec.yaml`), Flutter-Builds (kein Flutter-Projekt im Repository).
 - Die Bestandsaufnahme und der Etappenplan stehen in `docs/BENCONNECT-2.0-BESTANDSAUFNAHME.md`.
+
+### Rebuild-Etappen 2 bis 6 · 16. Dezember 2026
+
+- Datenexport unter `/dashboard/settings/export` (JSON, ohne Passwort-Hashes und Sitzungs-Token). Die Abfragen wurden gegen die Produktionsdatenbank mit leeren Ergebnismengen geprüft; ein vollständiger Export mit echten Daten ist nicht geprüft.
+- Dart: `dart test` (Sicherheitsregeln der Klassen-Slugs) und `dart analyze` bestanden.
+- Flutter-App `apps/app`: `flutter analyze` ohne Befunde, `flutter test` mit 8 bestandenen Tests, `flutter build web --release` erfolgreich. Android, iOS, macOS, Windows und Linux sind nicht gebaut.
+- Stand und offene Punkte: `docs/BENCONNECT-2.0-BESTANDSAUFNAHME.md`, Abschnitt 5.
+- Nicht umgesetzt: Kontolöschung, Eltern-Rolle, Untis, Zoom, Tutorenpunkte, Umfragen, Support-Tickets, Zwei-Faktor-Anmeldung. Diese brauchen fachliche oder rechtliche Entscheidungen.

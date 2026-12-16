@@ -66,3 +66,16 @@ Jede Etappe wird einzeln umgesetzt, getestet und kann zurückgerollt werden.
 - Welche Anforderungen aus dem Auftrag an Altersabfrage und Einwilligung gelten rechtlich? Das braucht eine juristische Prüfung.
 
 Nicht umgesetzt in dieser Stufe: Keine Änderung an Produktionsdiensten, DNS oder Datenbank.
+
+## 5. Umsetzungsstand
+
+| Etappe | Stand | Nachweis |
+| --- | --- | --- |
+| 1 Stabilisieren | Erledigt | Branch `rebuild/benconnect-2.0`, Commits `333583f`, `7052675` |
+| 2 Design-System | Teilweise | Globale Designschicht in `apps/dart/web/style.css`, Dashboard und Klassenhomepage gestaltet, Hell/Dunkel per Systemeinstellung. Kein Skeleton-Loading, keine Command Palette, keine Benachrichtigungszentrale. |
+| 3 Sicherheitsbasis | Großteils vorhanden, geprüft | Origin-Prüfung für POST, `__Host-`/`Secure`/`HttpOnly`-Cookies, Anmelde- und Ratenlimits je Pfad, CSP, HSTS und `nosniff` in nginx. Offen: Ratenlimits sind im Speicher und gelten je Prozess; keine Zwei-Faktor-Anmeldung. |
+| 4 Fehlende Module | Teilweise | Datenexport (DSGVO Art. 20) unter `/dashboard/settings/export`, Abfragen gegen die Produktionsdatenbank nur mit leeren Ergebnismengen geprüft. Nicht umgesetzt: Kontolöschung, Eltern-Rolle, Untis, Zoom, Tutorenpunkte, Umfragen, Support-Tickets. Diese brauchen fachliche und rechtliche Entscheidungen. |
+| 5 Flutter-App | Grundgerüst | `apps/app`: Riverpod, GoRouter, Dio, Secure Storage, Anmeldung, Lerngruppen, Räume. `flutter test` (8 Tests), `flutter analyze` und `flutter build web` bestanden. Andere Plattformen nicht gebaut. |
+| 6 Infrastruktur und CI | Erweitert | Dart-Tests und ein Flutter-Job in `.github/workflows/ci.yaml`. Rollback-Container bleiben für jeden Deploy erhalten. Noch offen: Staging-Umgebung, Monitoring-Ausbau, Backup-Test. |
+
+Nicht verändert: DNS, Datenbankschema (keine neue Migration in dieser Runde), produktive Daten.

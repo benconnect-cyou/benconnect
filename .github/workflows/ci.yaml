@@ -48,8 +48,26 @@ jobs:
           sdk: 3.14.3
       - run: dart pub get --enforce-lockfile
       - run: dart analyze
+      - run: dart test
       - run: docker build -t benconnect-dart-ci .
       - run: docker run --rm -d --name benconnect-dart-ci -p 127.0.0.1:18082:8080 benconnect-dart-ci
       - run: curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:18082/health | grep -q '"runtime":"dart"'
       - if: always()
         run: docker rm -f benconnect-dart-ci || true
+
+  flutter:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release
