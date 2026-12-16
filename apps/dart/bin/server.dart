@@ -1160,6 +1160,17 @@ Future<void> main(List<String> args) async {
           bodyOverride: bookingsPage(bookings, calendar, english, result: request.uri.queryParameters['result']),
           titleOverride: calendar ? (english ? 'Calendar' : 'Kalender') : (english ? 'My bookings' : 'Meine Buchungen'),
           statusOverride: 200, signedIn: true);
+      } else if (path == '/dashboard/settings/export' && request.method == 'GET' && user != null && store != null) {
+        final export = await store.exportUserData(user.id);
+        final json = JsonEncoder.withIndent('  ', (value) =>
+          value is DateTime ? value.toUtc().toIso8601String() : value.toString()).convert(export);
+        response.statusCode = HttpStatus.ok;
+        response.headers.contentType = ContentType('application', 'json', charset: 'utf-8');
+        response.headers.set('Content-Disposition', 'attachment; filename="benconnect-datenexport.json"');
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.write(json);
+        await response.close();
+        continue;
       } else if (path == '/dashboard/settings' && user != null && store != null) {
         final currentId = await store.currentSessionId(request);
         final sessions = await store.sessions(user.id);

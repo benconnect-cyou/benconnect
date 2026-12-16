@@ -324,6 +324,35 @@ class DataStore {
     ORDER BY "createdAt" DESC
   ''', {'userId': userId});
 
+  /// Datenexport nach DSGVO Art. 20: enthält nur Daten des angefragten Kontos.
+  /// Passwort-Hashes, Sitzungs-Token und Sicherheitsgeheimnisse werden nicht exportiert.
+  Future<Map<String, dynamic>> exportUserData(String userId) async {
+    final account = await rows('''
+      SELECT id, name, email, "emailVerified", "createdAt"
+      FROM "User" WHERE id = @userId
+    ''', {'userId': userId});
+    final sessionRows = await rows('''
+      SELECT "createdAt", "expiresAt" FROM "Session"
+      WHERE "userId" = @userId ORDER BY "createdAt" DESC LIMIT 200
+    ''', {'userId': userId});
+    final groups = await rows('''
+      SELECT g.name, gm.owner
+      FROM "GroupMember" gm JOIN "LearningGroup" g ON g.id = gm."groupId"
+      WHERE gm."userId" = @userId ORDER BY g.name LIMIT 500
+    ''', {'userId': userId});
+    final bookingRows = await rows('''
+      SELECT number, "roomName", start, "end", status, "createdAt" FROM "RoomBooking"
+      WHERE "userId" = @userId ORDER BY start DESC LIMIT 1000
+    ''', {'userId': userId});
+    return {
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'account': account.isEmpty ? null : account.first,
+      'sessions': sessionRows,
+      'studyGroups': groups,
+      'roomBookings': bookingRows,
+    };
+  }
+
   Future<String> changeDisplayName(String userId, String name) async {
     final value = name.trim();
     if (value.length < 2 || value.length > 100) return 'invalid';

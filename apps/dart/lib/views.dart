@@ -100,6 +100,10 @@ String dashboardPage(UserAccount user, List<Map<String, dynamic>> groups,
 String settingsPage(UserAccount user, String? currentSessionId,
     List<Map<String, dynamic>> sessions, bool en, {String? result}) => '''
 <div class="stack"><h1>${en ? 'Settings' : 'Einstellungen'}</h1>
+  <section class="card stack"><h2>${en ? 'Your data' : 'Deine Daten'}</h2>
+    <p>${en ? 'Download your account data as a JSON file: profile, sessions, study groups and room bookings. Passwords and session tokens are not included.' : 'Lade deine Kontodaten als JSON-Datei herunter: Profil, Sitzungen, Lerngruppen und Raumbuchungen. Passwörter und Sitzungs-Token sind nicht enthalten.'}</p>
+    <a class="button secondary dashboard-shortcut" href="/dashboard/settings/export">${en ? 'Download data export' : 'Datenexport herunterladen'}</a>
+  </section>
   ${result == null ? '' : '<p role="status">${result == 'saved' ? (en ? 'Changes saved.' : 'Änderungen gespeichert.') : (en ? 'Check your details.' : 'Prüfe deine Angaben.')}</p>'}
   <section class="card stack"><h2>${en ? 'Profile' : 'Profil'}</h2>
     <form method="post" action="/dashboard/settings/name" class="stack">
