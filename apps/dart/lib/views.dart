@@ -137,7 +137,11 @@ String settingsPage(
       <button class="danger">${en ? 'Anonymize my account' : 'Konto anonymisieren'}</button>
     </form>
   </section>
-  ${result == null ? '' : '<p role="status">${result == 'saved' ? (en ? 'Changes saved.' : 'Änderungen gespeichert.') : (en ? 'Check your details.' : 'Prüfe deine Angaben.')}</p>'}
+  ${result == null ? '' : '<p role="status">${result == 'saved' ? (en ? 'Changes saved.' : 'Änderungen gespeichert.') : (result == 'teaching'
+                    ? (en ? 'You still lead a class. Hand it over before deleting your account.' : 'Du leitest noch eine Klasse. Übergib sie vor der Anonymisierung.')
+                    : result == 'last_admin'
+                    ? (en ? 'You are the last administrator. Appoint a successor first.' : 'Du bist die letzte Verwaltung. Benenne vorher eine Nachfolge.')
+                    : (en ? 'Check your details.' : 'Prüfe deine Angaben.'))}</p>'}
   <section class="card stack"><h2>${en ? 'Profile' : 'Profil'}</h2>
     <form method="post" action="/dashboard/settings/name" class="stack">
       <label>${en ? 'Display name' : 'Anzeigename'}<input name="name" value="${escape(user.name)}" minlength="2" maxlength="100" required></label>

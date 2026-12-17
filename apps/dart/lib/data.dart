@@ -595,6 +595,26 @@ class DataStore {
     });
     if (email.isEmpty) return 'invalid';
     final oldEmail = email.first['email'] as String;
+    // Konten mit fortbestehender Verantwortung werden nicht stillschweigend entfernt.
+    final teaching = await rows(
+      'SELECT 1 FROM "SchoolClass" WHERE "teacherId" = @userId LIMIT 1',
+      {'userId': userId},
+    );
+    if (teaching.isNotEmpty) return 'teaching';
+    final lastAdmin = await rows(
+      '''
+      SELECT 1 FROM "SchoolMember" me
+      WHERE me."userId" = @userId AND me.role = 'ADMIN' AND NOT EXISTS (
+        SELECT 1 FROM "SchoolMember" other
+        WHERE other."schoolId" = me."schoolId" AND other."userId" <> @userId AND other.role = 'ADMIN')
+      UNION ALL
+      SELECT 1 FROM "User" u WHERE u.id = @userId AND u."isAdmin" = true AND NOT EXISTS (
+        SELECT 1 FROM "User" other WHERE other."isAdmin" = true AND other.id <> @userId)
+      LIMIT 1
+    ''',
+      {'userId': userId},
+    );
+    if (lastAdmin.isNotEmpty) return 'last_admin';
     await pool.runTx((tx) async {
       await tx.execute(
         Sql.named('DELETE FROM "Session" WHERE "userId" = @userId'),
@@ -610,6 +630,14 @@ class DataStore {
       );
       await tx.execute(
         Sql.named('DELETE FROM "ClassroomMember" WHERE "userId" = @userId'),
+        parameters: {'userId': userId},
+      );
+      await tx.execute(
+        Sql.named('DELETE FROM "SchoolClassMember" WHERE "userId" = @userId'),
+        parameters: {'userId': userId},
+      );
+      await tx.execute(
+        Sql.named('DELETE FROM "SchoolMember" WHERE "userId" = @userId'),
         parameters: {'userId': userId},
       );
       await tx.execute(
