@@ -329,3 +329,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Das gespeicherte Format ist `{template, cards}`. Ältere Listen werden beim Lesen weiter angezeigt; das Speichern schreibt das neue Format. Es ist keine Datenbankmigration nötig.
 - Das Formularlimit für den Board-Endpunkt wurde auf 256 KB angehoben, weil 20 Karten mit Text die bisherigen 16 KB überschreiten.
 - Geprüft: `dart test` mit 8 Tests (Prüfregeln, Seitenausgabe mit escaped Inhalten), `dart analyze` ohne Befunde, JavaScript-Syntax per `node --check`. Nicht geprüft: Bedienung im Browser und der Ablauf gegen die Datenbank.
+
+### Deploy-Stand · 17. Dezember 2026
+
+- Commit `42149e0` (Klassenhomepage: Vorlagen sowie Link- und API-Karten) läuft auf der Produktion als `benconnect-rebuild-2:latest`. Health und Hauptpfade wurden von außen geprüft.
+- Rollback-Container: `benconnect-dart-web-pre-rebuild2-20261217`.
+- Offen: Push des Branches `rebuild/benconnect-2.0` nach GitHub. Auf dem Entwicklungsrechner fehlen Zugangsdaten. Der Branch existiert auf dem Remote noch nicht.
+- Offen: Browser-Test der Kontoanonymisierung und der Klassenhomepage mit echten Konten.
