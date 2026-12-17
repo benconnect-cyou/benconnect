@@ -7,6 +7,7 @@ import 'package:argon2id/argon2id.dart';
 import 'package:crypto/crypto.dart';
 import 'package:postgres/postgres.dart';
 
+import 'group_invitations.dart';
 import 'mail.dart';
 
 const tutorAgreementVersion = '2026-12-15';
@@ -626,6 +627,17 @@ class DataStore {
       );
       await tx.execute(
         Sql.named('DELETE FROM "GroupMember" WHERE "userId" = @userId'),
+        parameters: {'userId': userId},
+      );
+      await tx.execute(
+        Sql.named('DELETE FROM "GroupInvitation" WHERE "inviteeId" = @userId OR "inviterId" = @userId'),
+        parameters: {'userId': userId},
+      );
+      await tx.execute(
+        Sql.named('''
+        UPDATE "GroupInviteLink" SET "revokedAt" = now()
+        WHERE "creatorId" = @userId AND "usedAt" IS NULL AND "revokedAt" IS NULL
+      '''),
         parameters: {'userId': userId},
       );
       await tx.execute(
@@ -2568,6 +2580,318 @@ class DataStore {
         parameters: {'id': groupId, 'userId': userId},
       );
       return 'leave';
+    });
+  }
+
+  // Einladungen gelten nur für öffentliche Lerngruppen; Schulgruppen verwaltet die Schule.
+  // Freie Plätze werden erst beim Annehmen geprüft, offene Einladungen reservieren keine Plätze.
+  Future<Map<String, dynamic>?> managedPublicGroup(
+    String userId,
+    String groupId,
+  ) async {
+    if (!_isUuid(groupId)) return null;
+    final result = await rows(
+      '''
+      SELECT g.id, g.name, g.subject, g.capacity,
+        (SELECT count(*)::int FROM "GroupMember" count_member WHERE count_member."groupId" = g.id) AS members
+      FROM "LearningGroup" g JOIN "GroupMember" gm ON gm."groupId" = g.id
+      WHERE g.id = @groupId AND g."schoolId" IS NULL AND gm."userId" = @userId AND gm.owner = true
+    ''',
+      {'groupId': groupId, 'userId': userId},
+    );
+    return result.isEmpty ? null : result.first;
+  }
+
+  Future<List<Map<String, dynamic>>> groupInviteCandidates(
+    String userId,
+    String groupId,
+    String query,
+  ) async {
+    if (await managedPublicGroup(userId, groupId) == null) return [];
+    return rows(
+      '''
+      SELECT u.id, u.name,
+        EXISTS (SELECT 1 FROM "GroupInvitation" gi
+          WHERE gi."groupId" = @groupId AND gi."inviteeId" = u.id) AS invited
+      FROM "User" u
+      WHERE u."emailVerified" = true AND u.name ILIKE @pattern
+        AND NOT EXISTS (SELECT 1 FROM "GroupMember" gm
+          WHERE gm."groupId" = @groupId AND gm."userId" = u.id)
+      ORDER BY u.name ASC, u.id ASC
+      LIMIT 10
+    ''',
+      {'groupId': groupId, 'pattern': groupNameSearchPattern(query)},
+    );
+  }
+
+  Future<String> inviteToGroup(
+    String userId,
+    String groupId,
+    String inviteeId,
+  ) async {
+    if (!_isUuid(groupId) || inviteeId.isEmpty || inviteeId.length > 128) {
+      return 'invalid';
+    }
+    return pool.runTx((tx) async {
+      final groupRows = await tx.execute(
+        Sql.named('''
+        SELECT g.capacity FROM "LearningGroup" g JOIN "GroupMember" gm
+          ON gm."groupId" = g.id AND gm."userId" = @userId AND gm.owner = true
+        WHERE g.id = @groupId AND g."schoolId" IS NULL FOR UPDATE OF g
+      '''),
+        parameters: {'groupId': groupId, 'userId': userId},
+      );
+      if (groupRows.isEmpty) return 'missing';
+      final invitee = await tx.execute(
+        Sql.named('''
+        SELECT id FROM "User" WHERE id = @inviteeId AND "emailVerified" = true
+      '''),
+        parameters: {'inviteeId': inviteeId},
+      );
+      if (invitee.isEmpty) return 'unknown';
+      final member = await tx.execute(
+        Sql.named('''
+        SELECT 1 FROM "GroupMember" WHERE "groupId" = @groupId AND "userId" = @inviteeId
+      '''),
+        parameters: {'groupId': groupId, 'inviteeId': inviteeId},
+      );
+      if (member.isNotEmpty) return 'member';
+      final count = await tx.execute(
+        Sql.named('''
+        SELECT count(*)::int AS members FROM "GroupMember" WHERE "groupId" = @groupId
+      '''),
+        parameters: {'groupId': groupId},
+      );
+      if ((count.first.toColumnMap()['members'] as int) >=
+          (groupRows.first.toColumnMap()['capacity'] as int))
+        return 'full';
+      final inserted = await tx.execute(
+        Sql.named('''
+        INSERT INTO "GroupInvitation" (id, "groupId", "inviteeId", "inviterId")
+        VALUES (@id, @groupId, @inviteeId, @userId)
+        ON CONFLICT ("groupId", "inviteeId") DO NOTHING
+        RETURNING id
+      '''),
+        parameters: {
+          'id': _uuid(),
+          'groupId': groupId,
+          'inviteeId': inviteeId,
+          'userId': userId,
+        },
+      );
+      return inserted.isEmpty ? 'duplicate' : 'invited';
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> groupInvitations(String userId) => rows(
+    '''
+    SELECT gi.id, g.id AS "groupId", g.name AS "groupName", g.subject,
+      inviter.name AS "inviterName", gi."createdAt"
+    FROM "GroupInvitation" gi
+    JOIN "LearningGroup" g ON g.id = gi."groupId" AND g."schoolId" IS NULL
+    JOIN "User" inviter ON inviter.id = gi."inviterId"
+    WHERE gi."inviteeId" = @userId
+    ORDER BY gi."createdAt" DESC, gi.id DESC
+    LIMIT 50
+  ''',
+    {'userId': userId},
+  );
+
+  Future<String> respondToGroupInvitation(
+    String userId,
+    String invitationId,
+    bool accept,
+  ) async {
+    if (!_isUuid(invitationId)) return 'invalid';
+    return pool.runTx((tx) async {
+      final invitations = await tx.execute(
+        Sql.named('''
+        SELECT "groupId" FROM "GroupInvitation"
+        WHERE id = @id AND "inviteeId" = @userId FOR UPDATE
+      '''),
+        parameters: {'id': invitationId, 'userId': userId},
+      );
+      if (invitations.isEmpty) return 'missing';
+      final groupId = invitations.first.toColumnMap()['groupId'] as String;
+      if (!accept) {
+        await tx.execute(
+          Sql.named('DELETE FROM "GroupInvitation" WHERE id = @id'),
+          parameters: {'id': invitationId},
+        );
+        return 'declined';
+      }
+      final groupRows = await tx.execute(
+        Sql.named('''
+        SELECT capacity FROM "LearningGroup"
+        WHERE id = @groupId AND "schoolId" IS NULL FOR UPDATE
+      '''),
+        parameters: {'groupId': groupId},
+      );
+      if (groupRows.isEmpty) {
+        await tx.execute(
+          Sql.named('DELETE FROM "GroupInvitation" WHERE id = @id'),
+          parameters: {'id': invitationId},
+        );
+        return 'missing';
+      }
+      final member = await tx.execute(
+        Sql.named('''
+        SELECT 1 FROM "GroupMember" WHERE "groupId" = @groupId AND "userId" = @userId
+      '''),
+        parameters: {'groupId': groupId, 'userId': userId},
+      );
+      if (member.isEmpty) {
+        final count = await tx.execute(
+          Sql.named('''
+          SELECT count(*)::int AS members FROM "GroupMember" WHERE "groupId" = @groupId
+        '''),
+          parameters: {'groupId': groupId},
+        );
+        if ((count.first.toColumnMap()['members'] as int) >=
+            (groupRows.first.toColumnMap()['capacity'] as int))
+          return 'full';
+        await tx.execute(
+          Sql.named('''
+          INSERT INTO "GroupMember" ("groupId", "userId", owner) VALUES (@groupId, @userId, false)
+        '''),
+          parameters: {'groupId': groupId, 'userId': userId},
+        );
+      }
+      await tx.execute(
+        Sql.named('DELETE FROM "GroupInvitation" WHERE id = @id'),
+        parameters: {'id': invitationId},
+      );
+      return 'joined';
+    });
+  }
+
+  /// Gibt den Klartext-Link nur einmal zurück; gespeichert wird der Digest.
+  Future<String?> createGroupInviteLink(String userId, String groupId) async {
+    if (!_isUuid(groupId)) return null;
+    final token = _randomToken(32);
+    final inserted = await rows(
+      '''
+      INSERT INTO "GroupInviteLink" (id, "groupId", "creatorId", digest)
+      SELECT @id, g.id, gm."userId", @digest FROM "LearningGroup" g
+        JOIN "GroupMember" gm ON gm."groupId" = g.id AND gm."userId" = @userId AND gm.owner = true
+      WHERE g.id = @groupId AND g."schoolId" IS NULL
+      RETURNING id
+    ''',
+      {
+        'id': _uuid(),
+        'digest': groupInviteDigest(token),
+        'userId': userId,
+        'groupId': groupId,
+      },
+    );
+    return inserted.isEmpty ? null : token;
+  }
+
+  Future<List<Map<String, dynamic>>> groupInviteLinks(
+    String userId,
+    String groupId,
+  ) async {
+    if (!_isUuid(groupId)) return [];
+    return rows(
+      '''
+      SELECT l.id, l."createdAt" FROM "GroupInviteLink" l
+        JOIN "GroupMember" gm ON gm."groupId" = l."groupId"
+          AND gm."userId" = @userId AND gm.owner = true
+      WHERE l."groupId" = @groupId AND l."usedAt" IS NULL AND l."revokedAt" IS NULL
+      ORDER BY l."createdAt" DESC, l.id DESC
+      LIMIT 50
+    ''',
+      {'userId': userId, 'groupId': groupId},
+    );
+  }
+
+  Future<String> revokeGroupInviteLink(String userId, String linkId) async {
+    if (!_isUuid(linkId)) return 'invalid';
+    final result = await rows(
+      '''
+      UPDATE "GroupInviteLink" l SET "revokedAt" = now()
+      FROM "GroupMember" gm
+      WHERE l.id = @linkId AND gm."groupId" = l."groupId"
+        AND gm."userId" = @userId AND gm.owner = true
+        AND l."usedAt" IS NULL AND l."revokedAt" IS NULL
+      RETURNING l.id
+    ''',
+      {'linkId': linkId, 'userId': userId},
+    );
+    return result.isEmpty ? 'missing' : 'revoked';
+  }
+
+  Future<Map<String, dynamic>?> groupInviteLinkPreview(
+    String userId,
+    String token,
+  ) async {
+    if (!groupInviteTokenValid(token)) return null;
+    final result = await rows(
+      '''
+      SELECT g.id, g.name, g.subject, g.capacity,
+        (SELECT count(*)::int FROM "GroupMember" count_member WHERE count_member."groupId" = g.id) AS members,
+        EXISTS (SELECT 1 FROM "GroupMember" gm WHERE gm."groupId" = g.id AND gm."userId" = @userId) AS joined
+      FROM "GroupInviteLink" l JOIN "LearningGroup" g ON g.id = l."groupId" AND g."schoolId" IS NULL
+      WHERE l.digest = @digest AND l."usedAt" IS NULL AND l."revokedAt" IS NULL
+    ''',
+      {'userId': userId, 'digest': groupInviteDigest(token)},
+    );
+    return result.isEmpty ? null : result.first;
+  }
+
+  /// Ein Link wird nur bei tatsächlichem Beitritt verbraucht; bei Mitgliedschaft oder vollem Kurs bleibt er offen.
+  Future<String> redeemGroupInviteLink(String userId, String token) async {
+    if (!groupInviteTokenValid(token)) return 'invalid';
+    return pool.runTx((tx) async {
+      final links = await tx.execute(
+        Sql.named('''
+        SELECT l.id, l."groupId" FROM "GroupInviteLink" l
+          JOIN "LearningGroup" g ON g.id = l."groupId" AND g."schoolId" IS NULL
+        WHERE l.digest = @digest AND l."usedAt" IS NULL AND l."revokedAt" IS NULL
+        FOR UPDATE OF l
+      '''),
+        parameters: {'digest': groupInviteDigest(token)},
+      );
+      if (links.isEmpty) return 'invalid';
+      final link = links.first.toColumnMap();
+      final linkId = link['id'] as String;
+      final groupId = link['groupId'] as String;
+      final groupRows = await tx.execute(
+        Sql.named('''
+        SELECT capacity FROM "LearningGroup" WHERE id = @groupId FOR UPDATE
+      '''),
+        parameters: {'groupId': groupId},
+      );
+      if (groupRows.isEmpty) return 'invalid';
+      final member = await tx.execute(
+        Sql.named('''
+        SELECT 1 FROM "GroupMember" WHERE "groupId" = @groupId AND "userId" = @userId
+      '''),
+        parameters: {'groupId': groupId, 'userId': userId},
+      );
+      if (member.isNotEmpty) return 'member';
+      final count = await tx.execute(
+        Sql.named('''
+        SELECT count(*)::int AS members FROM "GroupMember" WHERE "groupId" = @groupId
+      '''),
+        parameters: {'groupId': groupId},
+      );
+      if ((count.first.toColumnMap()['members'] as int) >=
+          (groupRows.first.toColumnMap()['capacity'] as int))
+        return 'full';
+      await tx.execute(
+        Sql.named('''
+        INSERT INTO "GroupMember" ("groupId", "userId", owner) VALUES (@groupId, @userId, false)
+      '''),
+        parameters: {'groupId': groupId, 'userId': userId},
+      );
+      await tx.execute(
+        Sql.named('''
+        UPDATE "GroupInviteLink" SET "usedAt" = now(), "usedById" = @userId WHERE id = @id
+      '''),
+        parameters: {'id': linkId, 'userId': userId},
+      );
+      return 'joined';
     });
   }
 

@@ -20,6 +20,10 @@ model User {
   accounts      Account[]
   groups        GroupMember[]
   groupMessages GroupMessage[]
+  groupInvitationsReceived GroupInvitation[] @relation("GroupInvitationInvitee")
+  groupInvitationsSent     GroupInvitation[] @relation("GroupInvitationInviter")
+  groupInviteLinksCreated  GroupInviteLink[] @relation("GroupInviteLinkCreator")
+  groupInviteLinksUsed     GroupInviteLink[] @relation("GroupInviteLinkUsedBy")
   bookings      RoomBooking[]
   partners      ProviderMember[]
   schools       SchoolMember[]
@@ -89,6 +93,8 @@ model LearningGroup {
   createdAt   DateTime      @default(now())
   members     GroupMember[]
   messages    GroupMessage[]
+  invitations GroupInvitation[]
+  inviteLinks GroupInviteLink[]
   schoolId    String?
   school      School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
 
@@ -117,6 +123,39 @@ model GroupMember {
   user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([groupId, userId])
   @@index([userId])
+}
+
+model GroupInvitation {
+  id        String        @id @default(uuid())
+  groupId   String
+  inviteeId String
+  inviterId String
+  createdAt DateTime      @default(now())
+  group     LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  invitee   User          @relation("GroupInvitationInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviter   User          @relation("GroupInvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, inviteeId])
+  @@index([inviteeId, createdAt, id])
+  @@index([inviterId])
+}
+
+model GroupInviteLink {
+  id        String        @id @default(uuid())
+  groupId   String
+  creatorId String
+  digest    String        @unique
+  createdAt DateTime      @default(now())
+  usedAt    DateTime?
+  usedById  String?
+  revokedAt DateTime?
+  group     LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator   User          @relation("GroupInviteLinkCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  usedBy    User?         @relation("GroupInviteLinkUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([groupId, createdAt, id])
+  @@index([creatorId])
+  @@index([usedById])
 }
 
 model RoomProvider {

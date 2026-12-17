@@ -49,6 +49,15 @@ class ApiClient {
   Future<T> post<T>(String path, {Object? body}) =>
       _send(() => _dio.post<T>(path, data: body));
 
+  /// Für Aktionen ohne Antwortkörper (HTTP 204), z. B. beitreten oder verlassen.
+  Future<void> postEmpty(String path, {Object? body}) async {
+    try {
+      await _dio.post<void>(path, data: body);
+    } on DioException catch (error) {
+      throw ApiError.fromDio(error);
+    }
+  }
+
   Future<T> _send<T>(Future<Response<T>> Function() request) async {
     try {
       final response = await request();

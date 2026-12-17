@@ -131,6 +131,26 @@ paths:
     post: { operationId: joinGroup, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Mitgliedschaft geändert } } }
   /groups/{id}/leave:
     post: { operationId: leaveGroup, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Mitgliedschaft geändert } } }
+  /group-invitations:
+    get: { operationId: listGroupInvitations, responses: { '200': { $ref: '#/components/responses/Ok' }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /group-invitations/{id}/accept:
+    post: { operationId: acceptGroupInvitation, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Einladung angenommen; die Mitgliedschaft ist erstellt }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Gruppe ist voll } } }
+  /group-invitations/{id}/decline:
+    post: { operationId: declineGroupInvitation, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Einladung abgelehnt }, '404': { $ref: '#/components/responses/NotFound' } } }
+  /groups/{id}/invitations:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get: { operationId: searchInviteCandidates, parameters: [ { in: query, name: q, required: true, schema: { type: string, minLength: 3, maxLength: 80 } } ], responses: { '200': { $ref: '#/components/responses/Ok' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/NotFound' }, '422': { $ref: '#/components/responses/Invalid' } } }
+    post: { operationId: inviteToGroup, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [userId], properties: { userId: { type: string, format: uuid } } } } } }, responses: { '201': { description: Einladung gesendet }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { description: Unzulässige Origin }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Bereits Mitglied, bereits eingeladen oder Gruppe voll }, '422': { $ref: '#/components/responses/Invalid' } } }
+  /groups/{id}/invite-links:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get: { operationId: listGroupInviteLinks, responses: { '200': { description: Offene Einladungslinks ohne Klartext-Token }, '404': { $ref: '#/components/responses/NotFound' } } }
+    post: { operationId: createGroupInviteLink, responses: { '201': { description: Einmaliger Einladungslink; token, path und url werden nur in dieser Antwort ausgegeben }, '403': { description: Unzulässige Origin }, '404': { $ref: '#/components/responses/NotFound' } } }
+  /group-invite-links/{id}/revoke:
+    post: { operationId: revokeGroupInviteLink, parameters: [ { $ref: '#/components/parameters/Id' } ], responses: { '204': { description: Link widerrufen }, '404': { $ref: '#/components/responses/NotFound' } } }
+  /group-invite-links/redeem:
+    post: { operationId: redeemGroupInviteLink, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string, minLength: 43, maxLength: 43 } } } } } }, responses: { '204': { description: Beigetreten; der Link ist verbraucht }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Bereits Mitglied oder Gruppe voll (Link bleibt offen) }, '422': { $ref: '#/components/responses/Invalid' } } }
   /rooms:
     get: { operationId: listRooms, responses: { '200': { $ref: '#/components/responses/Ok' } } }
   /rooms/{id}:

@@ -25,6 +25,7 @@ Der Modelldienst erhält den eingegebenen Prompt. Verwende dafür Inhalte ohne P
 Die Flutter-App verwendet zusätzlich `GET /api/v1/groups?q=`, `POST /api/v1/groups`,
 `POST /api/v1/groups/{id}/join`, `POST /api/v1/groups/{id}/leave` und
 `POST /api/v1/groups/{id}/delete` für eigene Gruppen.
+Für Einladungen zu allgemeinen Lerngruppen siehe „Lerngruppen-Einladungen“ unten.
 Diese Endpunkte setzen eine verifizierte Sitzung voraus. POST verlangt die konfigurierte
 Origin. Schulgebundene Gruppen werden bewusst nicht über diese allgemeine Liste
 freigegeben. Der Server prüft Kapazität und Eigentümerrolle transaktional.
@@ -47,6 +48,20 @@ Clients erkennen sie am 404-Fallback. Eingaben und Statuscodes sind in
 - `GET /api/v1/groups/{id}/messages` liefert `messages` mit bis zu 50 Einträgen, neueste zuerst, und `nextBefore` für die nächste ältere Seite. Übergebe diesen Wert als `?before=…`. `nextBefore: null` bedeutet, dass es keine weitere Seite gibt.
 - `POST /api/v1/groups/{id}/messages` erwartet JSON wie `{"text":"Hallo zusammen!"}` und antwortet mit HTTP 201 sowie der gespeicherten Nachricht. Nachrichten enthalten Klartext, eine ID, den UTC-Zeitstempel `createdAt` und `author` mit ID und Anzeigenamen.
 - Beide Endpunkte verlangen eine aktuelle Gruppenmitgliedschaft, in Schulgruppen zusätzlich die Schulmitgliedschaft. Fehlende Berechtigung und unbekannte Gruppen führen zu HTTP 404. Apps nutzen `Authorization: Bearer <accessToken>`; Browser können die bestehende Sitzung verwenden. Schreibzugriffe mit Sitzungscookie erfordern die Origin der Website.
+
+### Lerngruppen-Einladungen
+
+Nur Eigentümerinnen und Eigentümer laden ein. Einladungen gelten für allgemeine Lerngruppen (ohne Schulbezug); schulgebundene Gruppen verwalten ihre Mitglieder weiterhin über die Schule.
+
+- `GET /api/v1/group-invitations` liefert die offenen Einladungen des Kontos mit `groupName`, `subject` und `inviterName`.
+- `POST /api/v1/group-invitations/{id}/accept` nimmt eine Einladung an (HTTP 204). Erst dann entsteht die Mitgliedschaft; die Kapazität wird in diesem Schritt geprüft. Bei voller Gruppe antwortet der Server mit 409 und die Einladung bleibt offen. `POST …/decline` lehnt ab (HTTP 204).
+- `GET /api/v1/groups/{id}/invitations?q=…` sucht verifizierte Konten nach Anzeigename (mindestens 3 Zeichen, höchstens 80). E-Mail-Adressen werden nicht ausgegeben. Die Antwort enthält `id`, `name` und `invited`.
+- `POST /api/v1/groups/{id}/invitations` mit `{"userId":"…"}` lädt ein Konto ein (HTTP 201). Bereits Mitglieder, bereits eingeladene Konten und volle Gruppen führen zu 409.
+- `POST /api/v1/groups/{id}/invite-links` erstellt einen einmaligen Einladungslink ohne Ablauf (HTTP 201). `token`, `path` und `url` werden nur in dieser Antwort ausgegeben; der Server speichert nur einen Hash. `GET /api/v1/groups/{id}/invite-links` listet offene Links ohne Token.
+- `POST /api/v1/group-invite-links/{id}/revoke` widerruft einen offenen Link (HTTP 204).
+- `POST /api/v1/group-invite-links/redeem` mit `{"token":"…"}` tritt der Gruppe bei (HTTP 204). Der Link wird erst beim tatsächlichen Beitritt verbraucht. Ist er ungültig, widerrufen oder verbraucht, antwortet der Server mit 404; bei Mitgliedschaft oder voller Gruppe mit 409, und der Link bleibt offen.
+
+Alle schreibenden Endpunkte verlangen dieselbe Anmeldung und Origin-Prüfung wie die übrigen Gruppenrouten. Die Einladung erfolgt ausschließlich über den Namen oder den Link; Konten werden nicht ohne Zustimmung Mitglied.
 # Klassenhomepages (in Entwicklung)
 
 Die folgenden Routen gehören zur aktiven Dart-Anwendung. Antworten mit privaten Daten benötigen eine gültige BenConnect-Sitzung oder ein gültiges Native-Bearer-Token; schreibende Cookie-Anfragen benötigen den passenden `Origin`-Header.

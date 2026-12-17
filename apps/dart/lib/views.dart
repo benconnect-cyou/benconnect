@@ -803,13 +803,7 @@ String groupFields(bool en, [Map<String, dynamic>? group]) =>
   <label>${en ? 'Capacity' : 'Teilnehmerlimit'}<input type="number" name="capacity" value="${group?['capacity'] ?? 10}" min="2" max="50" required></label>
 ''';
 
-String groupsPage(
-  List<Map<String, dynamic>> groups,
-  String query,
-  bool en, {
-  String? result,
-}) {
-  final messages = <String, String>{
+Map<String, String> groupResultMessages(bool en) => <String, String>{
     'invalid': en
         ? 'Check the study group details.'
         : 'Prüfe die Angaben zur Lerngruppe.',
@@ -834,10 +828,47 @@ String groupsPage(
     'owner': en
         ? 'Group owners can delete their own group.'
         : 'Gruppeninhaber können ihre eigene Gruppe löschen.',
+    'invited': en ? 'Invitation sent.' : 'Einladung gesendet.',
+    'duplicate': en
+        ? 'This person has already been invited.'
+        : 'Diese Person ist bereits eingeladen.',
+    'member': en
+        ? 'This person is already a member.'
+        : 'Diese Person ist bereits Mitglied.',
+    'unknown': en
+        ? 'This account is not available for invitations.'
+        : 'Dieses Konto kann nicht eingeladen werden.',
+    'declined': en ? 'Invitation declined.' : 'Einladung abgelehnt.',
+    'joined': en
+        ? 'You joined the study group.'
+        : 'Du bist der Lerngruppe beigetreten.',
+    'revoked': en
+        ? 'Invitation link revoked.'
+        : 'Einladungslink widerrufen.',
   };
+
+String groupsPage(
+  List<Map<String, dynamic>> groups,
+  String query,
+  bool en, {
+  String? result,
+  List<Map<String, dynamic>> invitations = const [],
+}) {
+  final messages = groupResultMessages(en);
   return '''
 <div class="stack"><h1>${en ? 'Study groups' : 'Lerngruppen'}</h1>
   ${messages[result] == null ? '' : '<p role="status">${messages[result]}</p>'}
+  ${invitations.isEmpty ? '' : '''<section class="card stack"><h2>${en ? 'Invitations' : 'Einladungen'}</h2>
+    ${invitations.map((invitation) => '''<article class="stack break">
+      <h3>${escape(invitation['groupName'] as String)}</h3>
+      <p>${escape(invitation['subject'] as String)} · ${en ? 'Invited by' : 'Eingeladen von'} ${escape(invitation['inviterName'] as String)}</p>
+      <form method="post" action="/dashboard/groups/invitation" class="cluster">
+        <input type="hidden" name="invitationId" value="${escape(invitation['id'] as String)}">
+        <button name="intent" value="accept">${en ? 'Accept' : 'Annehmen'}</button>
+        <button class="secondary" name="intent" value="decline">${en ? 'Decline' : 'Ablehnen'}</button>
+      </form>
+    </article>''').join()}
+  </section>'''}
   <form method="get" class="cluster"><label>${en ? 'Search by subject' : 'Nach Unterrichtsfach suchen'}<input name="q" value="${escape(query)}" maxlength="80"></label><button>${en ? 'Search' : 'Suchen'}</button></form>
   <details class="card"><summary>${en ? 'Create a study group' : 'Lerngruppe erstellen'}</summary>
     <form method="post" action="/dashboard/groups/create" class="stack">${groupFields(en)}<button>${en ? 'Create group' : 'Gruppe erstellen'}</button></form>
@@ -848,6 +879,7 @@ String groupsPage(
     <p>${escape(group['subject'] as String)} · ${group['members']}/${group['capacity']} ${en ? 'places' : 'Plätze'}</p>
     <p>${escape(group['description'] as String)}</p>
     ${group['owner'] != null ? groupChatLink(group['id'] as String, en) : ''}
+    ${group['owner'] == true ? groupInviteLink(group['id'] as String, en) : ''}
     ${group['owner'] == true
       ? '''<details><summary>${en ? 'Manage group' : 'Gruppe verwalten'}</summary>
       <form method="post" action="/dashboard/groups/edit" class="stack">
@@ -871,6 +903,111 @@ String groupsPage(
 String groupChatLink(String id, bool en) =>
     '<div><a class="button secondary" href="/dashboard/groups/chat?id=${escape(id)}">'
     '${en ? 'Open group chat' : 'Gruppenchat öffnen'}</a></div>';
+
+String groupInviteLink(String id, bool en) =>
+    '<div><a class="button secondary" href="/dashboard/groups/invite?id=${escape(id)}">'
+    '${en ? 'Invite members' : 'Mitglieder einladen'}</a></div>';
+
+String _utcMinute(DateTime value) {
+  final iso = value.toUtc().toIso8601String();
+  return '${iso.substring(0, 10)} ${iso.substring(11, 16)} UTC';
+}
+
+String groupInvitePage({
+  required String id,
+  required String groupName,
+  required List<Map<String, dynamic>> candidates,
+  required List<Map<String, dynamic>> links,
+  required String query,
+  required bool en,
+  String? result,
+  String? newLink,
+}) {
+  final messages = groupResultMessages(en);
+  final safeId = escape(id);
+  final searched = query.length >= 3;
+  final candidateItems = candidates.map((candidate) {
+    final candidateId = escape(candidate['id'] as String);
+    return '''<li class="cluster"><span>${escape(candidate['name'] as String)}</span>
+      ${candidate['invited'] == true
+        ? '<span class="muted">${en ? 'Invited' : 'Eingeladen'}</span>'
+        : '''<form method="post" action="/dashboard/groups/invite">
+        <input type="hidden" name="id" value="$safeId"><input type="hidden" name="inviteeId" value="$candidateId">
+        <button>${en ? 'Invite' : 'Einladen'}</button>
+      </form>'''}
+    </li>''';
+  }).join();
+  final linkItems = links.map((link) {
+    return '''<li class="cluster"><span>${en ? 'Created' : 'Erstellt'} ${_utcMinute(link['createdAt'] as DateTime)}</span>
+      <form method="post" action="/dashboard/groups/invite-link/revoke">
+        <input type="hidden" name="id" value="$safeId"><input type="hidden" name="linkId" value="${escape(link['id'] as String)}">
+        <button class="secondary">${en ? 'Revoke' : 'Widerrufen'}</button>
+      </form>
+    </li>''';
+  }).join();
+  return '''
+<div class="stack">
+  <h1>${en ? 'Invite members' : 'Mitglieder einladen'}</h1>
+  <p class="break">${escape(groupName)}</p>
+  ${messages[result] == null ? '' : '<p role="status">${messages[result]}</p>'}
+  ${newLink == null ? '' : '''<section class="card stack" role="status">
+    <h2>${en ? 'Invitation link created' : 'Einladungslink erstellt'}</h2>
+    <p>${en ? 'Share this link. It works once and is shown only now.' : 'Teile diesen Link. Er funktioniert einmal und wird nur jetzt angezeigt.'}</p>
+    <p><code class="break">${escape(newLink)}</code></p>
+  </section>'''}
+  <section class="card stack">
+    <h2>${en ? 'Invite by name' : 'Per Name einladen'}</h2>
+    <form method="get" action="/dashboard/groups/invite" class="cluster">
+      <input type="hidden" name="id" value="$safeId">
+      <label>${en ? 'Name (at least 3 characters)' : 'Name (mindestens 3 Zeichen)'}<input name="q" value="${escape(query)}" minlength="3" maxlength="80"></label>
+      <button>${en ? 'Search' : 'Suchen'}</button>
+    </form>
+    ${!searched ? '' : candidates.isEmpty ? '<p>${en ? 'No matching verified accounts.' : 'Keine passenden bestätigten Konten gefunden.'}</p>' : '<ul class="stack">$candidateItems</ul>'}
+  </section>
+  <section class="card stack">
+    <h2>${en ? 'Invitation links' : 'Einladungslinks'}</h2>
+    <p>${en ? 'Each link works for one person and does not expire until it is used or revoked.' : 'Jeder Link funktioniert für eine Person und läuft erst ab, wenn er verwendet oder widerrufen wird.'}</p>
+    <form method="post" action="/dashboard/groups/invite-link">
+      <input type="hidden" name="id" value="$safeId">
+      <button>${en ? 'Create invitation link' : 'Einladungslink erstellen'}</button>
+    </form>
+    ${links.isEmpty ? '<p>${en ? 'No open invitation links.' : 'Keine offenen Einladungslinks.'}</p>' : '<ul class="stack">$linkItems</ul>'}
+  </section>
+  <p><a href="/dashboard/groups">${en ? 'Back to study groups' : 'Zurück zu den Lerngruppen'}</a></p>
+</div>''';
+}
+
+String groupJoinPage(
+  String token,
+  Map<String, dynamic>? preview,
+  bool en,
+) {
+  if (preview == null) {
+    return '''<div class="stack narrow"><h1>${en ? 'Invitation' : 'Einladung'}</h1>
+    <p>${en ? 'This invitation is invalid or has already been used.' : 'Diese Einladung ist ungültig oder wurde bereits verwendet.'}</p>
+    <p><a href="/dashboard/groups">${en ? 'Back to study groups' : 'Zurück zu den Lerngruppen'}</a></p></div>''';
+  }
+  final joined = preview['joined'] == true;
+  final members = preview['members'] as int;
+  final capacity = preview['capacity'] as int;
+  final full = !joined && members >= capacity;
+  final action = joined
+      ? '<p>${en ? 'You are already a member.' : 'Du bist bereits Mitglied.'}</p>'
+          '<p><a href="/dashboard/groups/chat?id=${escape(preview['id'] as String)}">${en ? 'Open group chat' : 'Gruppenchat öffnen'}</a></p>'
+      : full
+      ? '<p>${en ? 'This study group is full.' : 'Diese Lerngruppe ist voll.'}</p>'
+      : '''<form method="post" action="/dashboard/groups/join" class="stack">
+      <input type="hidden" name="token" value="${escape(token)}">
+      <button>${en ? 'Join group' : 'Lerngruppe beitreten'}</button>
+    </form>''';
+  return '''<div class="stack narrow">
+    <h1>${en ? 'Study group invitation' : 'Einladung zur Lerngruppe'}</h1>
+    <h2 class="break">${escape(preview['name'] as String)}</h2>
+    <p>${escape(preview['subject'] as String)} · $members/$capacity ${en ? 'places' : 'Plätze'}</p>
+    $action
+    <p><a href="/dashboard/groups">${en ? 'Back to study groups' : 'Zurück zu den Lerngruppen'}</a></p>
+  </div>''';
+}
 
 String groupChatPage(
   String id,

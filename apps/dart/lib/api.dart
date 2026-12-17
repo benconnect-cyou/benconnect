@@ -127,6 +127,34 @@ Future<ApiResult> handleApi(
             .toList(),
       );
     }
+    if (resource == 'group-invitations' && id == null) {
+      return (status: 200, body: await store.groupInvitations(user.id));
+    }
+    if (resource == 'groups' &&
+        id != null &&
+        validUuid(id) &&
+        action == 'invitations') {
+      if (await store.managedPublicGroup(user.id, id) == null) {
+        return apiError('group_not_found', 404);
+      }
+      final query = (request.uri.queryParameters['q'] ?? '').trim();
+      if (query.length < 3 || query.length > 80) {
+        return apiError('invalid_query', 422);
+      }
+      return (
+        status: 200,
+        body: await store.groupInviteCandidates(user.id, id, query),
+      );
+    }
+    if (resource == 'groups' &&
+        id != null &&
+        validUuid(id) &&
+        action == 'invite-links') {
+      if (await store.managedPublicGroup(user.id, id) == null) {
+        return apiError('group_not_found', 404);
+      }
+      return (status: 200, body: await store.groupInviteLinks(user.id, id));
+    }
     if (resource == 'website-ai' && id == 'balance' && action == null) {
       final result = await website.tutorBalance(store, user.id);
       return (status: result.status, body: result.body);
@@ -197,6 +225,105 @@ Future<ApiResult> handleApi(
           ? (status: 204, body: null)
           : apiError('group_not_found', 404);
     }
+  }
+  if (request.method == 'POST' &&
+      resource == 'groups' &&
+      id != null &&
+      validUuid(id) &&
+      action == 'invitations') {
+    Object? payload;
+    try {
+      payload = await boundedJson(request, 4096);
+    } catch (_) {
+      return apiError('invalid_invitation', 422);
+    }
+    if (payload is! Map<String, dynamic> ||
+        payload.length != 1 ||
+        payload['userId'] is! String) {
+      return apiError('invalid_invitation', 422);
+    }
+    final result = await store.inviteToGroup(
+      user.id,
+      id,
+      payload['userId'] as String,
+    );
+    return switch (result) {
+      'invited' => (status: 201, body: {'invited': true}),
+      'missing' => apiError('group_not_found', 404),
+      'unknown' => apiError('invitee_not_found', 404),
+      'member' || 'duplicate' || 'full' => apiError(result, 409),
+      _ => apiError('invalid_invitation', 422),
+    };
+  }
+  if (request.method == 'POST' &&
+      resource == 'groups' &&
+      id != null &&
+      validUuid(id) &&
+      action == 'invite-links') {
+    final token = await store.createGroupInviteLink(user.id, id);
+    if (token == null) return apiError('group_not_found', 404);
+    final origin = Platform.environment['APP_ORIGIN'];
+    final path = '/dashboard/groups/join/$token';
+    return (
+      status: 201,
+      body: {
+        'token': token,
+        'path': path,
+        'url': origin == null ? null : '$origin$path',
+      },
+    );
+  }
+  if (request.method == 'POST' &&
+      resource == 'group-invitations' &&
+      id != null &&
+      validUuid(id) &&
+      (action == 'accept' || action == 'decline')) {
+    final result = await store.respondToGroupInvitation(
+      user.id,
+      id,
+      action == 'accept',
+    );
+    return switch (result) {
+      'joined' || 'declined' => (status: 204, body: null),
+      'full' => apiError('full', 409),
+      'missing' => apiError('invitation_not_found', 404),
+      _ => apiError('invalid_invitation', 422),
+    };
+  }
+  if (request.method == 'POST' &&
+      resource == 'group-invite-links' &&
+      id != null &&
+      validUuid(id) &&
+      action == 'revoke') {
+    final result = await store.revokeGroupInviteLink(user.id, id);
+    return result == 'revoked'
+        ? (status: 204, body: null)
+        : apiError('invite_link_not_found', 404);
+  }
+  if (request.method == 'POST' &&
+      resource == 'group-invite-links' &&
+      id == 'redeem' &&
+      action == null) {
+    Object? payload;
+    try {
+      payload = await boundedJson(request, 4096);
+    } catch (_) {
+      return apiError('invalid_invite_link', 422);
+    }
+    if (payload is! Map<String, dynamic> ||
+        payload.length != 1 ||
+        payload['token'] is! String) {
+      return apiError('invalid_invite_link', 422);
+    }
+    final result = await store.redeemGroupInviteLink(
+      user.id,
+      payload['token'] as String,
+    );
+    return switch (result) {
+      'joined' => (status: 204, body: null),
+      'member' || 'full' => apiError(result, 409),
+      _ => apiError('invite_link_not_found', 404),
+    };
   }
   if (request.method == 'POST' && resource == 'website-ai' && action == null) {
     if (id == 'tutors') {

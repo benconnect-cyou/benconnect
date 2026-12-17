@@ -157,6 +157,130 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: Unzulässige Origin }
         '422': { description: Ungültige Eingabe }
+  /group-invitations:
+    get:
+      operationId: listGroupInvitations
+      description: Offene Einladungen des angemeldeten Kontos; Einladungen zu Schulgruppen gibt es nicht.
+      responses:
+        '200': { description: Offene Einladungen mit Gruppenname, Fach und Einladendem }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /group-invitations/{id}/accept:
+    post:
+      operationId: acceptGroupInvitation
+      description: Nimmt eine Einladung an. Erst hier entsteht die Mitgliedschaft; die Kapazität wird in dieser Transaktion geprüft.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Mitgliedschaft erstellt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Einladung nicht gefunden }
+        '409': { description: Gruppe ist voll; die Einladung bleibt offen }
+  /group-invitations/{id}/decline:
+    post:
+      operationId: declineGroupInvitation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Einladung abgelehnt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Einladung nicht gefunden }
+  /groups/{id}/invitations:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: searchInviteCandidates
+      description: Sucht verifizierte Konten nach Anzeigename, die noch nicht Mitglied sind. E-Mail-Adressen werden nicht ausgegeben; nur Eigentümer dürfen suchen.
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        '200': { description: Höchstens 10 Kandidaten mit id, name und invited }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Gruppe nicht gefunden oder kein Eigentümer }
+        '422': { description: Suchbegriff ungültig }
+    post:
+      operationId: inviteToGroup
+      description: Lädt ein verifiziertes Konto ein. Die Einladung muss im Dashboard oder in der App angenommen werden.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+      responses:
+        '201': { description: Einladung gesendet }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Gruppe oder Konto nicht gefunden }
+        '409': { description: Bereits Mitglied, bereits eingeladen oder Gruppe voll }
+        '422': { description: Ungültige Eingabe }
+  /groups/{id}/invite-links:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listGroupInviteLinks
+      description: Offene (nicht verwendete und nicht widerrufene) Einladungslinks. Der Klartext-Token wird hier nie ausgegeben.
+      responses:
+        '200': { description: Liste mit id und createdAt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Gruppe nicht gefunden oder kein Eigentümer }
+    post:
+      operationId: createGroupInviteLink
+      description: Erstellt einen einmaligen Einladungslink ohne Ablauf. Token, path und url werden nur in dieser Antwort ausgegeben.
+      responses:
+        '201':
+          description: Link erstellt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, path, url]
+                properties:
+                  token: { type: string, minLength: 43, maxLength: 43 }
+                  path: { type: string }
+                  url: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Gruppe nicht gefunden oder kein Eigentümer }
+  /group-invite-links/{id}/revoke:
+    post:
+      operationId: revokeGroupInviteLink
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Link widerrufen }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Link nicht gefunden, bereits verwendet oder kein Eigentümer }
+  /group-invite-links/redeem:
+    post:
+      operationId: redeemGroupInviteLink
+      description: Tritt einer Gruppe über einen Einladungslink bei. Der Link wird nur bei tatsächlichem Beitritt verbraucht.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 43, maxLength: 43 }
+      responses:
+        '204': { description: Beigetreten; der Link ist verbraucht }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Unzulässige Origin }
+        '404': { description: Link ungültig, widerrufen oder bereits verwendet }
+        '409': { description: Bereits Mitglied oder Gruppe voll; der Link bleibt offen }
+        '422': { description: Ungültige Eingabe }
   /groups/{id}/messages:
     parameters:
       - in: path

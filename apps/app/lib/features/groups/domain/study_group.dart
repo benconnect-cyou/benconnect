@@ -7,6 +7,7 @@ class StudyGroup {
     required this.members,
     required this.capacity,
     required this.joined,
+    this.owner = false,
     this.description,
   });
 
@@ -17,6 +18,7 @@ class StudyGroup {
   final int members;
   final int? capacity;
   final bool joined;
+  final bool owner;
 
   bool get isFull => capacity != null && members >= capacity!;
 
@@ -29,6 +31,7 @@ class StudyGroup {
       members: (json['members'] as num?)?.toInt() ?? 0,
       capacity: (json['capacity'] as num?)?.toInt(),
       joined: json['joined'] as bool? ?? false,
+      owner: json['owner'] == true,
     );
   }
 }

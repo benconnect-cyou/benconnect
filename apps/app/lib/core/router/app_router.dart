@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/groups/presentation/group_chat_page.dart';
 import '../../features/groups/presentation/groups_page.dart';
 import '../../features/rooms/presentation/rooms_page.dart';
 import '../../features/shell/app_shell.dart';
@@ -45,6 +46,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/groups',
             builder: (context, state) => const GroupsPage(),
+            routes: [
+              GoRoute(
+                path: ':id/chat',
+                builder: (context, state) =>
+                    GroupChatPage(groupId: state.pathParameters['id']!),
+              ),
+            ],
           ),
           GoRoute(
             path: '/rooms',

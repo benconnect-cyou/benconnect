@@ -1541,7 +1541,37 @@ Future<void> main(List<String> args) async {
           } else {
             try {
               final fields = await formFields(request);
+              String? newInviteToken;
               final result = switch (path) {
+                '/dashboard/groups/invite' => await store.inviteToGroup(
+                  user.id,
+                  fields['id'] ?? '',
+                  fields['inviteeId'] ?? '',
+                ),
+                '/dashboard/groups/invitation' =>
+                  fields['intent'] == 'accept' || fields['intent'] == 'decline'
+                      ? await store.respondToGroupInvitation(
+                          user.id,
+                          fields['invitationId'] ?? '',
+                          fields['intent'] == 'accept',
+                        )
+                      : 'invalid',
+                '/dashboard/groups/join' => await store.redeemGroupInviteLink(
+                  user.id,
+                  fields['token'] ?? '',
+                ),
+                '/dashboard/groups/invite-link' => await (() async {
+                  newInviteToken = await store.createGroupInviteLink(
+                    user.id,
+                    fields['id'] ?? '',
+                  );
+                  return newInviteToken == null ? 'missing' : 'created';
+                })(),
+                '/dashboard/groups/invite-link/revoke' =>
+                  await store.revokeGroupInviteLink(
+                    user.id,
+                    fields['linkId'] ?? '',
+                  ),
                 '/dashboard/groups/create' => await store.createGroup(
                   user.id,
                   fields,
@@ -1680,6 +1710,9 @@ Future<void> main(List<String> args) async {
                   : path == '/dashboard/schools/manage' ||
                         path == '/dashboard/schools/membership'
                   ? '/dashboard/schools/$schoolId'
+                  : path == '/dashboard/groups/invite' ||
+                        path == '/dashboard/groups/invite-link/revoke'
+                  ? '/dashboard/groups/invite'
                   : path == '/dashboard/groups/chat' && result != 'missing'
                   ? '/dashboard/groups/chat'
                   : path.startsWith('/dashboard/groups/')
@@ -1699,6 +1732,37 @@ Future<void> main(List<String> args) async {
                   ? '/dashboard/rooms'
                   : '/dashboard/bookings';
               final query = fields['q'] ?? '';
+              if (newInviteToken != null) {
+                // Der Klartext-Link erscheint nur in dieser Antwort und wird nicht weitergeleitet.
+                final groupId = fields['id'] ?? '';
+                final group = await store.managedPublicGroup(user.id, groupId);
+                final links = await store.groupInviteLinks(user.id, groupId);
+                final origin = Platform.environment['APP_ORIGIN'];
+                final page = renderPage(
+                  path,
+                  english,
+                  content,
+                  bodyOverride: groupInvitePage(
+                    id: groupId,
+                    groupName: group == null ? '' : group['name'] as String,
+                    candidates: const [],
+                    links: links,
+                    query: '',
+                    en: english,
+                    newLink:
+                        '${origin ?? ''}/dashboard/groups/join/$newInviteToken',
+                  ),
+                  titleOverride: english
+                      ? 'Invite members'
+                      : 'Mitglieder einladen',
+                  statusOverride: 200,
+                  signedIn: true,
+                );
+                response.statusCode = page.status;
+                response.headers.contentType = ContentType.html;
+                response.headers.set('Cache-Control', 'private, no-store');
+                response.write(page.html);
+              } else
               redirect(
                 response,
                 Uri(
@@ -1706,6 +1770,10 @@ Future<void> main(List<String> args) async {
                   queryParameters: {
                     'result': result,
                     if (path == '/dashboard/groups/chat' && result != 'missing')
+                      'id': fields['id']!,
+                    if ((path == '/dashboard/groups/invite' ||
+                            path == '/dashboard/groups/invite-link/revoke') &&
+                        validUuid(fields['id'] ?? ''))
                       'id': fields['id']!,
                     if (path == '/dashboard/groups/membership' &&
                         query.isNotEmpty &&
@@ -2059,9 +2127,69 @@ Future<void> main(List<String> args) async {
               query,
               english,
               result: request.uri.queryParameters['result'],
+              invitations: await store.groupInvitations(user.id),
             ),
             titleOverride: english ? 'Study groups' : 'Lerngruppen',
             statusOverride: 200,
+            signedIn: true,
+          );
+        } else if (path == '/dashboard/groups/invite' &&
+            user != null &&
+            store != null) {
+          final id = request.uri.queryParameters['id'] ?? '';
+          final group = await store.managedPublicGroup(user.id, id);
+          final title = english ? 'Invite members' : 'Mitglieder einladen';
+          if (group == null) {
+            page = renderPage(
+              path,
+              english,
+              content,
+              bodyOverride:
+                  '<div class="stack"><h1>$title</h1><p>${english ? 'This study group is unavailable.' : 'Die Lerngruppe ist nicht verfügbar.'}</p></div>',
+              titleOverride: title,
+              statusOverride: 404,
+              signedIn: true,
+            );
+          } else {
+            final rawQuery = (request.uri.queryParameters['q'] ?? '').trim();
+            final query = rawQuery.length > 80
+                ? rawQuery.substring(0, 80)
+                : rawQuery;
+            final candidates = query.length >= 3
+                ? await store.groupInviteCandidates(user.id, id, query)
+                : <Map<String, dynamic>>[];
+            page = renderPage(
+              path,
+              english,
+              content,
+              bodyOverride: groupInvitePage(
+                id: id,
+                groupName: group['name'] as String,
+                candidates: candidates,
+                links: await store.groupInviteLinks(user.id, id),
+                query: query,
+                en: english,
+                result: request.uri.queryParameters['result'],
+              ),
+              titleOverride: title,
+              statusOverride: 200,
+              signedIn: true,
+            );
+          }
+        } else if (path.startsWith('/dashboard/groups/join/') &&
+            user != null &&
+            store != null) {
+          final token = path.substring('/dashboard/groups/join/'.length);
+          final preview = await store.groupInviteLinkPreview(user.id, token);
+          page = renderPage(
+            path,
+            english,
+            content,
+            bodyOverride: groupJoinPage(token, preview, english),
+            titleOverride: english
+                ? 'Study group invitation'
+                : 'Einladung zur Lerngruppe',
+            statusOverride: preview == null ? 404 : 200,
             signedIn: true,
           );
         } else if (path == '/dashboard/rooms' &&

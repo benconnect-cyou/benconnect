@@ -250,6 +250,17 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Die Prisma-Migration wurde in der isolierten Testdatenbank und produktiv angewendet. Typecheck, ESLint, Dart-Analyse, Docker-Produktionsbuild und zehn Vitest-Tests bestanden. Beide OpenAPI-Dokumente wurden erfolgreich eingelesen.
 - Der isolierte Browser- und API-Test bestätigte Versand in beide Richtungen, Seitenwechsel, Ausgabe von Nachrichten als Klartext, Eingabeprüfung, Abweisung fremder Origins und Sperre nach Verlust der Gruppen- oder Schulmitgliedschaft. Die veröffentlichte API antwortete ohne Sitzung mit HTTP 401. Der pnpm-Audit meldete einen Befund mit niedrigem Schweregrad.
 
+### Einladungen in Lerngruppen
+
+- Eigentümerinnen und Eigentümer allgemeiner Lerngruppen können verifizierte Konten über den Anzeigenamen suchen und einladen. Die Einladung muss im Dashboard oder in der App angenommen werden; niemand wird ohne Zustimmung Mitglied. Zusätzlich gibt es einmalige Einladungslinks ohne Ablauf, die nur als SHA-256-Digest gespeichert werden und bis zum Beitritt oder Widerruf gelten. Schulgebundene Gruppen bleiben bei der Schulmitgliedschaft.
+- Die Migration `202612170001_group_invitations` wurde auf der isolierten Testdatenbank `bc_invite_test` angewendet; alle 19 Migrationen liefen durch. Prisma-Schema, Migration und Prisma-Diff stimmen überein. `prisma validate` und `prisma generate` bestanden.
+- Der isolierte HTTP-Test der Weboberfläche bestand 56 von 56 Prüfungen: Zugriff nur für Eigentümer, Namenssuche mit Escape von Platzhaltern, Einladung, Doppeleinladung, volle Gruppe, Annahme und Ablehnung im Dashboard, Link-Erstellung und einmalige Anzeige, Einlösen, verbrauchte und widerrufene Links, Widerruf sowie die Origin-Prüfung.
+- Der isolierte API-Test bestand 31 von 31 Prüfungen: Einladungsliste, Suche, Einladung mit 201, 409 bei Doppeleinladung und voller Gruppe, Annahme und Ablehnung, Link-Erstellung mit 201, Einlösen mit 204 und 404, Widerruf und 401 ohne Anmeldung.
+- Dart-Analyse ohne Befund und elf Dart-Tests bestanden. Typecheck und Vitest mit vier Tests bestanden; ESLint bestand ohne `apps/app/build/`, dessen Flutter-Webausgabe die Konfiguration bisher nicht ausschließt.
+- Die Flutter-Änderungen (Einladungsbereich, Dialog zum Einladen, Beitritt per Link) sind formatiert. Die Domänen-Tests liefen als reines Dart-Paket (6 Tests). Ein Kompilieren oder Testen mit dem Flutter-SDK fand hier nicht statt.
+- Der Next.js-Build der Weboberfläche (`pnpm --filter @benconnect/web build`) bestand, nachdem die Abhängigkeiten in der Arbeitskopie vollständig installiert waren.
+- Noch nicht geprüft: die Anonymisierung mit den neuen Löschregeln für Einladungen und Links über die Weboberfläche, die Annahme einer Einladung bei gleichzeitig voller Gruppe, der Widerruf von Links in der Flutter-App und ein Lauf gegen die Produktion.
+
 ### Tutorenvereinbarung
 
 - Der bereitgestellte Text vom 15. Dezember 2026 ist vollständig unter `/Tutor`, `/tutor` und `/tutorenvereinbarung` verfügbar. Die Fußzeile verlinkt auf die Vereinbarung.
