@@ -335,3 +335,23 @@ footer nav a:hover { color: var(--accent); text-decoration: none; }
   .card, .button, button, input, textarea { transition: none; }
   .button:hover, button:hover:not(:disabled) { transform: none; }
 }
+
+button.danger { background: var(--danger); color: #fff; box-shadow: none; }
+
+/* Partnerportal */
+.provider-portal { gap: 1.5rem; }
+.provider-section { gap: 1.1rem; }
+.notice { padding: .75rem 1rem; border-radius: .75rem; background: var(--tint); border: 1px solid var(--border); }
+.inline-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.inline-form label { flex: 1 1 14rem; }
+.datetime-pair { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.hint { font-size: .9rem; }
+.badge { display: inline-block; padding: .15rem .6rem; border-radius: 999px; background: var(--tint); color: var(--accent); font-weight: 650; font-size: .85rem; }
+.room-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.room-card { display: grid; gap: .6rem; align-content: start; }
+.room-card h3 { font-size: 1.15rem; }
+.slot-list { margin: 0; padding-left: 1.1rem; }
+.provider-section details.create > summary, .room-card details.manage > summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.check { display: flex; gap: .6rem; align-items: flex-start; }
+.check input { margin-top: .3rem; }
+input[type="datetime-local"], input[type="date"], input[type="time"] { color-scheme: light dark; min-height: 44px; font: inherit; }

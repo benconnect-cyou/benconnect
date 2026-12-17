@@ -10,12 +10,25 @@ import 'site.dart';
 
 const classroomBaseHost = 'klassen.benconnect.cyou';
 const classroomReservedSlugs = {
-  'admin', 'api', 'dashboard', 'login', 'auth', 'www', 'support',
-  'mail', 'status', 'system', 'root', 'assets', 'static', 'cdn',
+  'admin',
+  'api',
+  'dashboard',
+  'login',
+  'auth',
+  'www',
+  'support',
+  'mail',
+  'status',
+  'system',
+  'root',
+  'assets',
+  'static',
+  'cdn',
 };
 
 String? classroomSlugError(String slug) {
-  if (slug.length < 2 || slug.length > 63 ||
+  if (slug.length < 2 ||
+      slug.length > 63 ||
       !RegExp(r'^[a-z0-9](?:[a-z0-9-]*[a-z0-9])$').hasMatch(slug)) {
     return 'invalid';
   }
@@ -32,18 +45,27 @@ String? classroomSlugFromHost(String host) {
 String classroomUrl(String slug) => 'https://$slug.$classroomBaseHost';
 
 String? safeClassroomPath(String? path) {
-  if (path == null || path.length > 200 || !path.startsWith('/') || path.startsWith('//') ||
-      path.contains('\\') || path.contains('#') ||
-      path.codeUnits.any((unit) => unit < 32 || unit == 127)) return null;
+  if (path == null ||
+      path.length > 200 ||
+      !path.startsWith('/') ||
+      path.startsWith('//') ||
+      path.contains('\\') ||
+      path.contains('#') ||
+      path.codeUnits.any((unit) => unit < 32 || unit == 127))
+    return null;
   final uri = Uri.tryParse(path);
   if (uri == null || uri.hasAuthority || uri.scheme.isNotEmpty) return null;
-  if (uri.path == '/dashboard' || uri.path == '/abgabe' ||
-      uri.path == '/hausaufgaben' || uri.path.startsWith('/hausaufgaben/')) return uri.toString();
+  if (uri.path == '/dashboard' ||
+      uri.path == '/abgabe' ||
+      uri.path == '/hausaufgaben' ||
+      uri.path.startsWith('/hausaufgaben/'))
+    return uri.toString();
   return null;
 }
 
-String _classroomToken() => base64Url.encode(
-  List<int>.generate(32, (_) => Random.secure().nextInt(256))).replaceAll('=', '');
+String _classroomToken() => base64Url
+    .encode(List<int>.generate(32, (_) => Random.secure().nextInt(256)))
+    .replaceAll('=', '');
 
 String newClassroomState() => _classroomToken();
 
@@ -51,84 +73,128 @@ String _classroomUuid() {
   final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
   bytes[6] = (bytes[6] & 15) | 64;
   bytes[8] = (bytes[8] & 63) | 128;
-  final hex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  final hex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 extension ClassroomData on DataStore {
-  Future<String> createClassroomAuthCode(String slug, String userId, String state) async {
+  Future<String> createClassroomAuthCode(
+    String slug,
+    String userId,
+    String state,
+  ) async {
     if (classroomSlugError(slug) != null ||
-        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(state)) return '';
+        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(state))
+      return '';
     final code = _classroomToken();
     await rows('DELETE FROM "ClassroomAuthCode" WHERE "expiresAt" < now()');
-    final inserted = await rows('''
+    final inserted = await rows(
+      '''
       INSERT INTO "ClassroomAuthCode" (digest, slug, "userId", state, "expiresAt")
       SELECT @digest, @slug, @userId, @state, now() + interval '2 minutes'
       WHERE EXISTS (SELECT 1 FROM "Classroom" WHERE slug = @slug AND status = 'ACTIVE')
       RETURNING digest
-    ''', {'digest': sha256.convert(utf8.encode(code)).toString(), 'slug': slug,
-      'userId': userId, 'state': state});
+    ''',
+      {
+        'digest': sha256.convert(utf8.encode(code)).toString(),
+        'slug': slug,
+        'userId': userId,
+        'state': state,
+      },
+    );
     return inserted.isEmpty ? '' : code;
   }
 
-  Future<bool> consumeClassroomAuthCode(String slug, String code, String state,
-      HttpResponse response) async {
+  Future<bool> consumeClassroomAuthCode(
+    String slug,
+    String code,
+    String state,
+    HttpResponse response,
+  ) async {
     if (classroomSlugError(slug) != null ||
         !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(code) ||
-        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(state)) return false;
+        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(state))
+      return false;
     final digest = sha256.convert(utf8.encode(code)).toString();
     final userId = await pool.runTx((tx) async {
-      final result = await tx.execute(Sql.named('''
+      final result = await tx.execute(
+        Sql.named('''
         DELETE FROM "ClassroomAuthCode" WHERE digest = @digest AND slug = @slug
           AND state = @state AND "expiresAt" > now() RETURNING "userId"
-      '''), parameters: {'digest': digest, 'slug': slug, 'state': state});
+      '''),
+        parameters: {'digest': digest, 'slug': slug, 'state': state},
+      );
       if (result.isEmpty) return null;
       final userId = result.first.toColumnMap()['userId'] as String;
-      await tx.execute(Sql.named('''
+      await tx.execute(
+        Sql.named('''
         INSERT INTO "Session" (id, token, "expiresAt", "createdAt", "updatedAt", "userId")
         VALUES (@id, @token, now() + interval '7 days', now(), now(), @userId)
-      '''), parameters: {'id': _classroomUuid(), 'token': digest,
-        'userId': userId});
+      '''),
+        parameters: {'id': _classroomUuid(), 'token': digest, 'userId': userId},
+      );
       return userId;
     });
     if (userId == null) return false;
-    final signature = base64.encode(Hmac(sha256, utf8.encode(authSecret))
-      .convert(utf8.encode(digest)).bytes);
-    response.cookies.add(Cookie('__Host-benconnect-classroom', Uri.encodeComponent('$digest.$signature'))
-      ..path = '/'..httpOnly = true..secure = true..sameSite = SameSite.lax
-      ..maxAge = 7 * 24 * 60 * 60);
+    final signature = base64.encode(
+      Hmac(sha256, utf8.encode(authSecret)).convert(utf8.encode(digest)).bytes,
+    );
+    response.cookies.add(
+      Cookie(
+          '__Host-benconnect-classroom',
+          Uri.encodeComponent('$digest.$signature'),
+        )
+        ..path = '/'
+        ..httpOnly = true
+        ..secure = true
+        ..sameSite = SameSite.lax
+        ..maxAge = 7 * 24 * 60 * 60,
+    );
     return true;
   }
+
   Future<bool> classroomSlugAvailable(String slug) async {
     if (classroomSlugError(slug) != null) return false;
-    final found = await rows('''
+    final found = await rows(
+      '''
       SELECT 1 FROM "Classroom" WHERE slug = @slug
       UNION ALL SELECT 1 FROM "ClassroomSlugHistory" WHERE slug = @slug LIMIT 1
-    ''', {'slug': slug});
+    ''',
+      {'slug': slug},
+    );
     return found.isEmpty;
   }
 
   Future<List<String>> classroomSlugSuggestions(String slug) async {
-    if (classroomSlugError(slug) != null || await classroomSlugAvailable(slug)) return [];
+    if (classroomSlugError(slug) != null || await classroomSlugAvailable(slug))
+      return [];
     final suggestions = <String>[];
     for (var number = 2; number <= 9 && suggestions.length < 3; number++) {
-      final prefix = slug.length > 61 ? slug.substring(0, 61).replaceFirst(RegExp(r'-$'), '') : slug;
+      final prefix = slug.length > 61
+          ? slug.substring(0, 61).replaceFirst(RegExp(r'-$'), '')
+          : slug;
       final candidate = '$prefix-$number';
       if (await classroomSlugAvailable(candidate)) suggestions.add(candidate);
     }
     return suggestions;
   }
 
-  Future<List<Map<String, dynamic>>> classroomSchools(String userId) => rows('''
+  Future<List<Map<String, dynamic>>> classroomSchools(String userId) => rows(
+    '''
     SELECT s.id, s.name FROM "School" s
     JOIN "SchoolMember" sm ON sm."schoolId" = s.id
     JOIN "User" u ON u.id = sm."userId"
     WHERE sm."userId" = @userId AND sm.role IN ('ADMIN', 'TEACHER')
       AND u."emailVerified" = true
     ORDER BY s.name LIMIT 100
-  ''', {'userId': userId});
+  ''',
+    {'userId': userId},
+  );
 
-  Future<List<Map<String, dynamic>>> myClassrooms(String userId) => rows('''
+  Future<List<Map<String, dynamic>>> myClassrooms(String userId) => rows(
+    '''
     SELECT c.id, c.slug, c.name, s.name AS "schoolName", c."schoolYear",
       cast(c.status AS text) AS status, cast(cm.role AS text) AS role
     FROM "ClassroomMember" cm JOIN "Classroom" c ON c.id = cm."classroomId"
@@ -137,9 +203,14 @@ extension ClassroomData on DataStore {
       (SELECT 1 FROM "SchoolMember" sm WHERE sm."schoolId" = c."schoolId"
         AND sm."userId" = @userId)
     ORDER BY c."createdAt" DESC LIMIT 100
-  ''', {'userId': userId});
+  ''',
+    {'userId': userId},
+  );
 
-  Future<String> createClassroom(String userId, Map<String, String> fields) async {
+  Future<String> createClassroom(
+    String userId,
+    Map<String, String> fields,
+  ) async {
     final slug = (fields['slug'] ?? '').trim();
     final name = (fields['name'] ?? '').trim();
     final schoolId = fields['schoolId'] ?? '';
@@ -148,41 +219,73 @@ extension ClassroomData on DataStore {
     final description = (fields['description'] ?? '').trim();
     final welcome = (fields['welcomeText'] ?? '').trim();
     final color = fields['accentColor'] ?? '#2563eb';
-    if (classroomSlugError(slug) != null || name.length < 3 || name.length > 100 ||
-        schoolId.length > 128 || year.length > 30 || grade.length > 30 ||
-        description.length > 1000 || welcome.length > 1000 ||
-        !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) return 'invalid';
+    if (classroomSlugError(slug) != null ||
+        name.length < 3 ||
+        name.length > 100 ||
+        schoolId.length > 128 ||
+        year.length > 30 ||
+        grade.length > 30 ||
+        description.length > 1000 ||
+        welcome.length > 1000 ||
+        !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color))
+      return 'invalid';
     try {
       return await pool.runTx((tx) async {
-        await tx.execute(Sql.named('SELECT pg_advisory_xact_lock(hashtext(@slug))'),
-            parameters: {'slug': slug});
-        final eligible = await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('SELECT pg_advisory_xact_lock(hashtext(@slug))'),
+          parameters: {'slug': slug},
+        );
+        final eligible = await tx.execute(
+          Sql.named('''
           SELECT 1 FROM "SchoolMember" sm JOIN "User" u ON u.id = sm."userId"
           WHERE sm."schoolId" = @schoolId AND sm."userId" = @userId
             AND sm.role IN ('ADMIN', 'TEACHER') AND u."emailVerified" = true LIMIT 1
-        '''), parameters: {'schoolId': schoolId, 'userId': userId});
+        '''),
+          parameters: {'schoolId': schoolId, 'userId': userId},
+        );
         if (eligible.isEmpty) return 'forbidden';
-        final taken = await tx.execute(Sql.named('''
+        final taken = await tx.execute(
+          Sql.named('''
           SELECT 1 FROM "Classroom" WHERE slug = @slug
           UNION ALL SELECT 1 FROM "ClassroomSlugHistory" WHERE slug = @slug LIMIT 1
-        '''), parameters: {'slug': slug});
+        '''),
+          parameters: {'slug': slug},
+        );
         if (taken.isNotEmpty) return 'taken';
         final id = _classroomUuid();
-        await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "Classroom" (id, slug, name, description, "welcomeText", "schoolYear",
             grade, "accentColor", "schoolId", "ownerId", "updatedAt")
           VALUES (@id, @slug, @name, @description, @welcome, @year, @grade,
             @color, @schoolId, @userId, now())
-        '''), parameters: {'id': id, 'slug': slug, 'name': name,
-          'description': description, 'welcome': welcome, 'year': year,
-          'grade': grade, 'color': color, 'schoolId': schoolId, 'userId': userId});
-        await tx.execute(Sql.named('''
+        '''),
+          parameters: {
+            'id': id,
+            'slug': slug,
+            'name': name,
+            'description': description,
+            'welcome': welcome,
+            'year': year,
+            'grade': grade,
+            'color': color,
+            'schoolId': schoolId,
+            'userId': userId,
+          },
+        );
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomMember" ("classroomId", "userId", role)
           VALUES (@id, @userId, 'OWNER')
-        '''), parameters: {'id': id, 'userId': userId});
-        await tx.execute(Sql.named('''
+        '''),
+          parameters: {'id': id, 'userId': userId},
+        );
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomSlugHistory" (slug, "classroomId") VALUES (@slug, @id)
-        '''), parameters: {'slug': slug, 'id': id});
+        '''),
+          parameters: {'slug': slug, 'id': id},
+        );
         return slug;
       });
     } on ServerException catch (error) {
@@ -191,40 +294,59 @@ extension ClassroomData on DataStore {
     }
   }
 
-  Future<String> updateClassroom(String userId, Map<String, String> fields) async {
+  Future<String> updateClassroom(
+    String userId,
+    Map<String, String> fields,
+  ) async {
     final id = fields['classroomId'] ?? '';
     final intent = fields['intent'] ?? '';
     final slug = (fields['slug'] ?? '').trim();
-    if (id.length > 128 || !{'rename', 'archive', 'restore', 'disable'}.contains(intent) ||
-        intent == 'rename' && classroomSlugError(slug) != null) return 'invalid';
+    if (id.length > 128 ||
+        !{'rename', 'archive', 'restore', 'disable'}.contains(intent) ||
+        intent == 'rename' && classroomSlugError(slug) != null)
+      return 'invalid';
     return pool.runTx((tx) async {
       if (intent == 'rename') {
-        await tx.execute(Sql.named('SELECT pg_advisory_xact_lock(hashtext(@slug))'),
-          parameters: {'slug': slug});
+        await tx.execute(
+          Sql.named('SELECT pg_advisory_xact_lock(hashtext(@slug))'),
+          parameters: {'slug': slug},
+        );
       }
-      final owned = await tx.execute(Sql.named('''
+      final owned = await tx.execute(
+        Sql.named('''
         SELECT c.slug, cast(c.status AS text) AS status FROM "Classroom" c
         WHERE c.id = @id AND c."ownerId" = @userId
           AND EXISTS (SELECT 1 FROM "SchoolMember" sm JOIN "User" u ON u.id = sm."userId"
             WHERE sm."schoolId" = c."schoolId" AND sm."userId" = @userId
               AND sm.role IN ('ADMIN', 'TEACHER') AND u."emailVerified" = true)
         FOR UPDATE
-      '''), parameters: {'id': id, 'userId': userId});
+      '''),
+        parameters: {'id': id, 'userId': userId},
+      );
       if (owned.isEmpty) return 'forbidden';
       if (intent == 'rename') {
         final old = owned.first.toColumnMap()['slug'] as String;
         if (old == slug) return 'saved';
-        final taken = await tx.execute(Sql.named('''
+        final taken = await tx.execute(
+          Sql.named('''
           SELECT 1 FROM "Classroom" WHERE slug = @slug
           UNION ALL SELECT 1 FROM "ClassroomSlugHistory" WHERE slug = @slug LIMIT 1
-        '''), parameters: {'slug': slug});
+        '''),
+          parameters: {'slug': slug},
+        );
         if (taken.isNotEmpty) return 'taken';
-        await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('''
           UPDATE "Classroom" SET slug = @slug, "updatedAt" = now() WHERE id = @id
-        '''), parameters: {'slug': slug, 'id': id});
-        await tx.execute(Sql.named('''
+        '''),
+          parameters: {'slug': slug, 'id': id},
+        );
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomSlugHistory" (slug, "classroomId") VALUES (@slug, @id)
-        '''), parameters: {'slug': slug, 'id': id});
+        '''),
+          parameters: {'slug': slug, 'id': id},
+        );
         return 'saved';
       }
       final status = switch (intent) {
@@ -232,15 +354,22 @@ extension ClassroomData on DataStore {
         'restore' => 'ACTIVE',
         _ => 'DISABLED',
       };
-      await tx.execute(Sql.named('''
+      await tx.execute(
+        Sql.named('''
         UPDATE "Classroom" SET status = CAST(@status AS "ClassroomStatus"),
           "updatedAt" = now() WHERE id = @id
-      '''), parameters: {'status': status, 'id': id});
+      '''),
+        parameters: {'status': status, 'id': id},
+      );
       return 'saved';
     });
   }
 
-  Future<String> saveClassroomBoard(String userId, String classroomId, String layout) async {
+  Future<String> saveClassroomBoard(
+    String userId,
+    String classroomId,
+    String layout,
+  ) async {
     if (classroomId.length > 128 || layout.length > 20000) return 'invalid';
     List<dynamic> cards;
     try {
@@ -254,21 +383,28 @@ extension ClassroomData on DataStore {
     for (final item in cards) {
       if (item is! Map || item['visible'] is! bool) return 'invalid';
       final type = item['type'];
-      if (type is! String || !{'welcome', 'announcements', 'assignments', 'note'}.contains(type)) {
+      if (type is! String ||
+          !{'welcome', 'announcements', 'assignments', 'note'}.contains(type)) {
         return 'invalid';
       }
       if (type != 'note' && !usedModules.add(type)) return 'invalid';
       if (type == 'note') {
         final title = (item['title'] ?? '').toString().trim();
         final body = (item['body'] ?? '').toString().trim();
-        if (title.isEmpty || title.length > 100 || body.length > 2000) return 'invalid';
-        normalized.add({'type': type, 'visible': item['visible'],
-          'title': title, 'body': body});
+        if (title.isEmpty || title.length > 100 || body.length > 2000)
+          return 'invalid';
+        normalized.add({
+          'type': type,
+          'visible': item['visible'],
+          'title': title,
+          'body': body,
+        });
       } else {
         normalized.add({'type': type, 'visible': item['visible']});
       }
     }
-    final changed = await rows('''
+    final changed = await rows(
+      '''
       UPDATE "Classroom" c SET "homeLayout" = @layout, "updatedAt" = now()
       WHERE c.id = @classroomId AND EXISTS (
         SELECT 1 FROM "ClassroomMember" cm JOIN "SchoolMember" sm
@@ -278,24 +414,36 @@ extension ClassroomData on DataStore {
           AND cm.role IN ('OWNER', 'ADMIN', 'TEACHER')
           AND sm.role IN ('ADMIN', 'TEACHER') AND u."emailVerified" = true)
       RETURNING c.id
-    ''', {'layout': jsonEncode(normalized), 'classroomId': classroomId,
-      'userId': userId});
+    ''',
+      {
+        'layout': jsonEncode(normalized),
+        'classroomId': classroomId,
+        'userId': userId,
+      },
+    );
     return changed.isEmpty ? 'forbidden' : 'saved';
   }
 
   Future<Map<String, dynamic>?> publicClassroom(String slug) async {
-    final result = await rows('''
+    final result = await rows(
+      '''
       SELECT c.id, c.slug, c.name, c.description, c."welcomeText", c."homeLayout", c."schoolYear",
         c.grade, c."accentColor", cast(c.status AS text) AS status,
         s.name AS "schoolName"
       FROM "Classroom" c JOIN "School" s ON s.id = c."schoolId"
       WHERE c.slug = @slug LIMIT 1
-    ''', {'slug': slug});
+    ''',
+      {'slug': slug},
+    );
     return result.firstOrNull;
   }
 
-  Future<Map<String, dynamic>?> managedClassroom(String userId, String classroomId) async {
-    final result = await rows('''
+  Future<Map<String, dynamic>?> managedClassroom(
+    String userId,
+    String classroomId,
+  ) async {
+    final result = await rows(
+      '''
       SELECT c.id, c.slug, c.name, c.description, c."welcomeText", c."homeLayout", c."schoolYear",
         c.grade, c."accentColor", cast(c.status AS text) AS status,
         cast(cm.role AS text) AS role, s.name AS "schoolName"
@@ -309,142 +457,228 @@ extension ClassroomData on DataStore {
             WHERE sm."schoolId" = c."schoolId" AND sm."userId" = @userId
               AND sm.role IN ('ADMIN', 'TEACHER') AND u."emailVerified" = true))
       LIMIT 1
-    ''', {'id': classroomId, 'userId': userId});
+    ''',
+      {'id': classroomId, 'userId': userId},
+    );
     return result.firstOrNull;
   }
 
-  Future<List<Map<String, dynamic>>> classroomContent(String classroomId, String kind) => rows(
-    kind == 'announcements' ? '''
+  Future<List<Map<String, dynamic>>> classroomContent(
+    String classroomId,
+    String kind,
+  ) => rows(
+    kind == 'announcements'
+        ? '''
       SELECT id, title, body, visibility, "publishedAt" FROM "ClassroomAnnouncement"
       WHERE "classroomId" = @id ORDER BY "createdAt" DESC LIMIT 100
-    ''' : '''
+    '''
+        : '''
       SELECT id, title, body, subject, visibility, "dueAt", "publishedAt"
       FROM "ClassroomAssignment" WHERE "classroomId" = @id
       ORDER BY "createdAt" DESC LIMIT 100
-    ''', {'id': classroomId});
+    ''',
+    {'id': classroomId},
+  );
 
-  Future<String> createClassroomContent(String userId, Map<String, String> fields) async {
+  Future<String> createClassroomContent(
+    String userId,
+    Map<String, String> fields,
+  ) async {
     final classroomId = fields['classroomId'] ?? '';
     final kind = fields['kind'] ?? '';
     final title = (fields['title'] ?? '').trim();
     final body = (fields['body'] ?? '').trim();
     final subject = (fields['subject'] ?? '').trim();
     final visibility = fields['visibility'] ?? 'PUBLIC';
-    if (classroomId.length > 128 || title.length < 3 || title.length > 160 ||
-        body.isEmpty || body.length > 10000 ||
+    if (classroomId.length > 128 ||
+        title.length < 3 ||
+        title.length > 160 ||
+        body.isEmpty ||
+        body.length > 10000 ||
         !{'PUBLIC', 'MEMBERS', 'TEACHERS'}.contains(visibility) ||
         kind != 'announcement' && kind != 'assignment' ||
-        kind == 'assignment' && (subject.length < 2 || subject.length > 80)) return 'invalid';
+        kind == 'assignment' && (subject.length < 2 || subject.length > 80))
+      return 'invalid';
     return pool.runTx((tx) async {
-      final actor = await tx.execute(Sql.named('''
+      final actor = await tx.execute(
+        Sql.named('''
         SELECT 1 FROM "ClassroomMember" cm JOIN "Classroom" c ON c.id = cm."classroomId"
         WHERE cm."classroomId" = @classroomId AND cm."userId" = @userId
           AND cm.role IN ('OWNER', 'ADMIN', 'TEACHER') AND c.status = 'ACTIVE'
           AND EXISTS (SELECT 1 FROM "SchoolMember" sm WHERE sm."schoolId" = c."schoolId"
             AND sm."userId" = @userId AND sm.role IN ('ADMIN', 'TEACHER')) LIMIT 1
-      '''), parameters: {'classroomId': classroomId, 'userId': userId});
+      '''),
+        parameters: {'classroomId': classroomId, 'userId': userId},
+      );
       if (actor.isEmpty) return 'forbidden';
       final id = _classroomUuid();
       if (kind == 'announcement') {
-        await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomAnnouncement" (id, "classroomId", title, body, visibility,
             "publishedAt", "updatedAt")
           VALUES (@id, @classroomId, @title, @body, @visibility, now(), now())
-        '''), parameters: {'id': id, 'classroomId': classroomId,
-          'title': title, 'body': body, 'visibility': visibility});
+        '''),
+          parameters: {
+            'id': id,
+            'classroomId': classroomId,
+            'title': title,
+            'body': body,
+            'visibility': visibility,
+          },
+        );
       } else {
         final due = DateTime.tryParse(fields['dueAt'] ?? '');
-        if (fields['dueAt'] != null && fields['dueAt']!.isNotEmpty && due == null) return 'invalid';
-        await tx.execute(Sql.named('''
+        if (fields['dueAt'] != null &&
+            fields['dueAt']!.isNotEmpty &&
+            due == null)
+          return 'invalid';
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomAssignment" (id, "classroomId", title, body, subject,
             "dueAt", "allowLate", visibility, "publishedAt", "updatedAt")
           VALUES (@id, @classroomId, @title, @body, @subject, @dueAt,
             @allowLate, @visibility, now(), now())
-        '''), parameters: {'id': id, 'classroomId': classroomId, 'title': title,
-          'body': body, 'subject': subject, 'dueAt': due,
-          'allowLate': fields['allowLate'] == 'on',
-          'visibility': visibility});
+        '''),
+          parameters: {
+            'id': id,
+            'classroomId': classroomId,
+            'title': title,
+            'body': body,
+            'subject': subject,
+            'dueAt': due,
+            'allowLate': fields['allowLate'] == 'on',
+            'visibility': visibility,
+          },
+        );
       }
       return 'created';
     });
   }
 
-  Future<String> addClassroomTeacher(String userId, Map<String, String> fields) async {
+  Future<String> addClassroomTeacher(
+    String userId,
+    Map<String, String> fields,
+  ) async {
     final classroomId = fields['classroomId'] ?? '';
     final email = (fields['email'] ?? '').trim().toLowerCase();
-    if (classroomId.length > 128 || email.isEmpty || email.length > 254 || !email.contains('@')) {
+    if (classroomId.length > 128 ||
+        email.isEmpty ||
+        email.length > 254 ||
+        !email.contains('@')) {
       return 'invalid';
     }
     return pool.runTx((tx) async {
-      final actor = await tx.execute(Sql.named('''
+      final actor = await tx.execute(
+        Sql.named('''
         SELECT c."schoolId" FROM "Classroom" c JOIN "ClassroomMember" cm
           ON cm."classroomId" = c.id
         WHERE c.id = @classroomId AND cm."userId" = @userId
           AND cm.role IN ('OWNER', 'ADMIN') AND c.status = 'ACTIVE'
           AND EXISTS (SELECT 1 FROM "SchoolMember" sm WHERE sm."schoolId" = c."schoolId"
             AND sm."userId" = @userId AND sm.role IN ('ADMIN', 'TEACHER')) LIMIT 1
-      '''), parameters: {'classroomId': classroomId, 'userId': userId});
+      '''),
+        parameters: {'classroomId': classroomId, 'userId': userId},
+      );
       if (actor.isEmpty) return 'forbidden';
       final schoolId = actor.first.toColumnMap()['schoolId'];
-      final teacher = await tx.execute(Sql.named('''
+      final teacher = await tx.execute(
+        Sql.named('''
         SELECT u.id FROM "User" u JOIN "SchoolMember" sm ON sm."userId" = u.id
         WHERE lower(u.email) = @email AND sm."schoolId" = @schoolId
           AND sm.role IN ('TEACHER', 'ADMIN') AND u."emailVerified" = true LIMIT 1
-      '''), parameters: {'email': email, 'schoolId': schoolId});
+      '''),
+        parameters: {'email': email, 'schoolId': schoolId},
+      );
       if (teacher.isEmpty) return 'teacherMissing';
-      await tx.execute(Sql.named('''
+      await tx.execute(
+        Sql.named('''
         INSERT INTO "ClassroomMember" ("classroomId", "userId", role)
         VALUES (@classroomId, @teacherId, 'TEACHER')
         ON CONFLICT ("classroomId", "userId") DO NOTHING
-      '''), parameters: {'classroomId': classroomId,
-        'teacherId': teacher.first.toColumnMap()['id']});
+      '''),
+        parameters: {
+          'classroomId': classroomId,
+          'teacherId': teacher.first.toColumnMap()['id'],
+        },
+      );
       return 'saved';
     });
   }
 
-  Future<String> addClassroomStudent(String userId, Map<String, String> fields) async {
+  Future<String> addClassroomStudent(
+    String userId,
+    Map<String, String> fields,
+  ) async {
     final classroomId = fields['classroomId'] ?? '';
     final email = (fields['email'] ?? '').trim().toLowerCase();
-    if (classroomId.length > 128 || email.isEmpty || email.length > 254 || !email.contains('@')) {
+    if (classroomId.length > 128 ||
+        email.isEmpty ||
+        email.length > 254 ||
+        !email.contains('@')) {
       return 'invalid';
     }
     return pool.runTx((tx) async {
-      final actor = await tx.execute(Sql.named('''
+      final actor = await tx.execute(
+        Sql.named('''
         SELECT c."schoolId" FROM "Classroom" c JOIN "ClassroomMember" cm
           ON cm."classroomId" = c.id
         WHERE c.id = @classroomId AND cm."userId" = @userId
           AND cm.role IN ('OWNER', 'ADMIN') AND c.status = 'ACTIVE'
           AND EXISTS (SELECT 1 FROM "SchoolMember" sm WHERE sm."schoolId" = c."schoolId"
             AND sm."userId" = @userId AND sm.role IN ('ADMIN', 'TEACHER')) LIMIT 1
-      '''), parameters: {'classroomId': classroomId, 'userId': userId});
+      '''),
+        parameters: {'classroomId': classroomId, 'userId': userId},
+      );
       if (actor.isEmpty) return 'forbidden';
-      final student = await tx.execute(Sql.named('''
+      final student = await tx.execute(
+        Sql.named('''
         SELECT u.id FROM "User" u JOIN "SchoolMember" sm ON sm."userId" = u.id
         WHERE lower(u.email) = @email AND sm."schoolId" = @schoolId
           AND u."emailVerified" = true LIMIT 1
-      '''), parameters: {'email': email, 'schoolId': actor.first.toColumnMap()['schoolId']});
+      '''),
+        parameters: {
+          'email': email,
+          'schoolId': actor.first.toColumnMap()['schoolId'],
+        },
+      );
       if (student.isEmpty) return 'studentMissing';
-      await tx.execute(Sql.named('''
+      await tx.execute(
+        Sql.named('''
         INSERT INTO "ClassroomMember" ("classroomId", "userId", role)
         VALUES (@classroomId, @studentId, 'STUDENT')
         ON CONFLICT ("classroomId", "userId") DO NOTHING
-      '''), parameters: {'classroomId': classroomId,
-        'studentId': student.first.toColumnMap()['id']});
+      '''),
+        parameters: {
+          'classroomId': classroomId,
+          'studentId': student.first.toColumnMap()['id'],
+        },
+      );
       return 'saved';
     });
   }
 
-  Future<List<Map<String, dynamic>>> classroomStudents(String userId, String classroomId) => rows('''
+  Future<List<Map<String, dynamic>>> classroomStudents(
+    String userId,
+    String classroomId,
+  ) => rows(
+    '''
     SELECT u.name FROM "ClassroomMember" cm JOIN "User" u ON u.id = cm."userId"
     WHERE cm."classroomId" = @classroomId AND cm.role = 'STUDENT'
       AND EXISTS (SELECT 1 FROM "ClassroomMember" actor WHERE actor."classroomId" = cm."classroomId"
         AND actor."userId" = @userId AND actor.role IN ('OWNER', 'ADMIN', 'TEACHER'))
     ORDER BY u.name LIMIT 100
-  ''', {'classroomId': classroomId, 'userId': userId});
+  ''',
+    {'classroomId': classroomId, 'userId': userId},
+  );
 
-  Future<Map<String, dynamic>?> classroomAssignment(String classroomId, String assignmentId,
-      String? userId) async {
-    final result = await rows('''
+  Future<Map<String, dynamic>?> classroomAssignment(
+    String classroomId,
+    String assignmentId,
+    String? userId,
+  ) async {
+    final result = await rows(
+      '''
       SELECT a.id, a.title, a.body, a.subject, a."dueAt", a.visibility,
         c.slug, c.name AS "classroomName"
       FROM "ClassroomAssignment" a JOIN "Classroom" c ON c.id = a."classroomId"
@@ -456,26 +690,48 @@ extension ClassroomData on DataStore {
               AND sm."userId" = @userId)
             AND (a.visibility = 'MEMBERS' OR cm.role IN ('OWNER', 'ADMIN', 'TEACHER'))))
       LIMIT 1
-    ''', {'classroomId': classroomId, 'assignmentId': assignmentId, 'userId': userId});
+    ''',
+      {
+        'classroomId': classroomId,
+        'assignmentId': assignmentId,
+        'userId': userId,
+      },
+    );
     return result.firstOrNull;
   }
 
-  Future<Map<String, dynamic>?> ownClassroomSubmission(String userId, String classroomId,
-      String assignmentId) async {
-    final result = await rows('''
+  Future<Map<String, dynamic>?> ownClassroomSubmission(
+    String userId,
+    String classroomId,
+    String assignmentId,
+  ) async {
+    final result = await rows(
+      '''
       SELECT s.id, s.text, s.status, s.feedback, s."submittedAt", s."feedbackAt"
       FROM "ClassroomSubmission" s WHERE s."classroomId" = @classroomId
         AND s."assignmentId" = @assignmentId AND s."userId" = @userId LIMIT 1
-    ''', {'classroomId': classroomId, 'assignmentId': assignmentId, 'userId': userId});
+    ''',
+      {
+        'classroomId': classroomId,
+        'assignmentId': assignmentId,
+        'userId': userId,
+      },
+    );
     return result.firstOrNull;
   }
 
-  Future<String> submitClassroomText(String userId, String classroomId,
-      String assignmentId, String text) async {
+  Future<String> submitClassroomText(
+    String userId,
+    String classroomId,
+    String assignmentId,
+    String text,
+  ) async {
     final answer = text.trim();
-    if (answer.isEmpty || answer.length > 12000 || assignmentId.length > 128) return 'invalid';
+    if (answer.isEmpty || answer.length > 12000 || assignmentId.length > 128)
+      return 'invalid';
     return pool.runTx((tx) async {
-      final assignment = await tx.execute(Sql.named('''
+      final assignment = await tx.execute(
+        Sql.named('''
         SELECT a."dueAt", a."allowLate" FROM "ClassroomAssignment" a
         JOIN "Classroom" c ON c.id = a."classroomId"
         JOIN "ClassroomMember" cm ON cm."classroomId" = c.id
@@ -485,33 +741,57 @@ extension ClassroomData on DataStore {
             AND sm."userId" = @userId)
           AND a."publishedAt" IS NOT NULL AND a."publishedAt" <= now()
           AND a.visibility IN ('PUBLIC', 'MEMBERS') LIMIT 1
-      '''), parameters: {'assignmentId': assignmentId, 'classroomId': classroomId,
-        'userId': userId});
+      '''),
+        parameters: {
+          'assignmentId': assignmentId,
+          'classroomId': classroomId,
+          'userId': userId,
+        },
+      );
       if (assignment.isEmpty) return 'forbidden';
       final due = assignment.first.toColumnMap()['dueAt'] as DateTime?;
       final late = due != null && DateTime.now().isAfter(due);
-      if (late && assignment.first.toColumnMap()['allowLate'] != true) return 'closed';
-      await tx.execute(Sql.named('''
+      if (late && assignment.first.toColumnMap()['allowLate'] != true)
+        return 'closed';
+      await tx.execute(
+        Sql.named('''
         INSERT INTO "ClassroomSubmission" (id, "classroomId", "assignmentId",
           "userId", text, status, "updatedAt")
         VALUES (@id, @classroomId, @assignmentId, @userId, @text, @status, now())
         ON CONFLICT ("assignmentId", "userId") DO UPDATE SET
           text = EXCLUDED.text, status = EXCLUDED.status, "submittedAt" = now(),
           "updatedAt" = now(), feedback = NULL, "feedbackAt" = NULL
-      '''), parameters: {'id': _classroomUuid(), 'classroomId': classroomId,
-        'assignmentId': assignmentId, 'userId': userId, 'text': answer,
-        'status': late ? 'LATE' : 'SUBMITTED'});
+      '''),
+        parameters: {
+          'id': _classroomUuid(),
+          'classroomId': classroomId,
+          'assignmentId': assignmentId,
+          'userId': userId,
+          'text': answer,
+          'status': late ? 'LATE' : 'SUBMITTED',
+        },
+      );
       return late ? 'late' : 'submitted';
     });
   }
 
-  Future<String> submitClassroomFile(String userId, String classroomId,
-      String assignmentId, String answer, String filename, String mime,
-      List<int> content) async {
-    if (assignmentId.length > 128 || answer.length > 12000 ||
-        content.isEmpty || content.length > 10 * 1024 * 1024) return 'invalid';
+  Future<String> submitClassroomFile(
+    String userId,
+    String classroomId,
+    String assignmentId,
+    String answer,
+    String filename,
+    String mime,
+    List<int> content,
+  ) async {
+    if (assignmentId.length > 128 ||
+        answer.length > 12000 ||
+        content.isEmpty ||
+        content.length > 10 * 1024 * 1024)
+      return 'invalid';
     return pool.runTx((tx) async {
-      final assignment = await tx.execute(Sql.named('''
+      final assignment = await tx.execute(
+        Sql.named('''
         SELECT a."dueAt", a."allowLate" FROM "ClassroomAssignment" a
         JOIN "Classroom" c ON c.id = a."classroomId"
         JOIN "ClassroomMember" cm ON cm."classroomId" = c.id
@@ -521,58 +801,103 @@ extension ClassroomData on DataStore {
             AND sm."userId" = @userId)
           AND a."publishedAt" IS NOT NULL AND a."publishedAt" <= now()
           AND a.visibility IN ('PUBLIC', 'MEMBERS') LIMIT 1
-      '''), parameters: {'assignmentId': assignmentId, 'classroomId': classroomId,
-        'userId': userId});
+      '''),
+        parameters: {
+          'assignmentId': assignmentId,
+          'classroomId': classroomId,
+          'userId': userId,
+        },
+      );
       if (assignment.isEmpty) return 'forbidden';
       final due = assignment.first.toColumnMap()['dueAt'] as DateTime?;
       final late = due != null && DateTime.now().isAfter(due);
-      if (late && assignment.first.toColumnMap()['allowLate'] != true) return 'closed';
-      final existing = await tx.execute(Sql.named('''
+      if (late && assignment.first.toColumnMap()['allowLate'] != true)
+        return 'closed';
+      final existing = await tx.execute(
+        Sql.named('''
         SELECT id FROM "ClassroomSubmission" WHERE "assignmentId" = @assignmentId
           AND "userId" = @userId FOR UPDATE
-      '''), parameters: {'assignmentId': assignmentId, 'userId': userId});
-      final submissionId = existing.isEmpty ? _classroomUuid() :
-        existing.first.toColumnMap()['id'] as String;
+      '''),
+        parameters: {'assignmentId': assignmentId, 'userId': userId},
+      );
+      final submissionId = existing.isEmpty
+          ? _classroomUuid()
+          : existing.first.toColumnMap()['id'] as String;
       if (existing.isEmpty) {
-        await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('''
           INSERT INTO "ClassroomSubmission" (id, "classroomId", "assignmentId",
             "userId", text, status, "updatedAt")
           VALUES (@id, @classroomId, @assignmentId, @userId, @text, @status, now())
-        '''), parameters: {'id': submissionId, 'classroomId': classroomId,
-          'assignmentId': assignmentId, 'userId': userId, 'text': answer.trim(),
-          'status': late ? 'LATE' : 'SUBMITTED'});
+        '''),
+          parameters: {
+            'id': submissionId,
+            'classroomId': classroomId,
+            'assignmentId': assignmentId,
+            'userId': userId,
+            'text': answer.trim(),
+            'status': late ? 'LATE' : 'SUBMITTED',
+          },
+        );
       } else {
-        final count = await tx.execute(Sql.named('''
+        final count = await tx.execute(
+          Sql.named('''
           SELECT count(*)::int AS count FROM "ClassroomSubmissionFile"
           WHERE "submissionId" = @submissionId
-        '''), parameters: {'submissionId': submissionId});
+        '''),
+          parameters: {'submissionId': submissionId},
+        );
         if ((count.first.toColumnMap()['count'] as int) >= 3) return 'limit';
-        await tx.execute(Sql.named('''
+        await tx.execute(
+          Sql.named('''
           UPDATE "ClassroomSubmission" SET text = CASE WHEN @text = '' THEN text ELSE @text END,
             status = @status, "submittedAt" = now(), "updatedAt" = now(),
             feedback = NULL, "feedbackAt" = NULL WHERE id = @submissionId
-        '''), parameters: {'text': answer.trim(), 'status': late ? 'LATE' : 'SUBMITTED',
-          'submissionId': submissionId});
+        '''),
+          parameters: {
+            'text': answer.trim(),
+            'status': late ? 'LATE' : 'SUBMITTED',
+            'submissionId': submissionId,
+          },
+        );
       }
-      await tx.execute(Sql.named('''
+      await tx.execute(
+        Sql.named('''
         INSERT INTO "ClassroomSubmissionFile" (id, "classroomId", "submissionId",
           filename, "mimeType", size, content)
         VALUES (@id, @classroomId, @submissionId, @filename, @mime, @size, @content)
-      '''), parameters: {'id': _classroomUuid(), 'classroomId': classroomId,
-        'submissionId': submissionId, 'filename': filename, 'mime': mime,
-        'size': content.length, 'content': content});
+      '''),
+        parameters: {
+          'id': _classroomUuid(),
+          'classroomId': classroomId,
+          'submissionId': submissionId,
+          'filename': filename,
+          'mime': mime,
+          'size': content.length,
+          'content': content,
+        },
+      );
       return late ? 'late' : 'submitted';
     });
   }
 
-  Future<List<Map<String, dynamic>>> classroomSubmissionFiles(String submissionId) => rows('''
+  Future<List<Map<String, dynamic>>> classroomSubmissionFiles(
+    String submissionId,
+  ) => rows(
+    '''
     SELECT id, filename, size FROM "ClassroomSubmissionFile"
     WHERE "submissionId" = @submissionId ORDER BY "createdAt", id
-  ''', {'submissionId': submissionId});
+  ''',
+    {'submissionId': submissionId},
+  );
 
-  Future<Map<String, dynamic>?> classroomFile(String userId, String fileId,
-      {String classroomId = ''}) async {
-    final found = await rows('''
+  Future<Map<String, dynamic>?> classroomFile(
+    String userId,
+    String fileId, {
+    String classroomId = '',
+  }) async {
+    final found = await rows(
+      '''
       SELECT f.filename, f."mimeType", f.content FROM "ClassroomSubmissionFile" f
       JOIN "ClassroomSubmission" s ON s.id = f."submissionId"
       JOIN "Classroom" c ON c.id = s."classroomId"
@@ -582,12 +907,18 @@ extension ClassroomData on DataStore {
         AND (s."userId" = @userId OR
         (cm.role IN ('OWNER', 'ADMIN', 'TEACHER') AND sm.role IN ('ADMIN', 'TEACHER')))
       LIMIT 1
-    ''', {'userId': userId, 'fileId': fileId, 'classroomId': classroomId});
+    ''',
+      {'userId': userId, 'fileId': fileId, 'classroomId': classroomId},
+    );
     return found.firstOrNull;
   }
 
   Future<List<Map<String, dynamic>>> classroomSubmissionsForTeacher(
-      String userId, String classroomId, String assignmentId) => rows('''
+    String userId,
+    String classroomId,
+    String assignmentId,
+  ) => rows(
+    '''
     SELECT s.id, s.text, s.status, s.feedback, s."submittedAt", u.name AS "studentName"
     FROM "ClassroomSubmission" s JOIN "User" u ON u.id = s."userId"
     WHERE s."classroomId" = @classroomId AND s."assignmentId" = @assignmentId
@@ -597,13 +928,24 @@ extension ClassroomData on DataStore {
           WHERE c.id = s."classroomId" AND sm."userId" = @userId
             AND sm.role IN ('ADMIN', 'TEACHER')))
     ORDER BY s."submittedAt" DESC LIMIT 100
-  ''', {'userId': userId, 'classroomId': classroomId, 'assignmentId': assignmentId});
+  ''',
+    {
+      'userId': userId,
+      'classroomId': classroomId,
+      'assignmentId': assignmentId,
+    },
+  );
 
-  Future<String> giveClassroomFeedback(String userId, String classroomId,
-      String submissionId, String feedback) async {
+  Future<String> giveClassroomFeedback(
+    String userId,
+    String classroomId,
+    String submissionId,
+    String feedback,
+  ) async {
     final note = feedback.trim();
     if (note.isEmpty || note.length > 5000) return 'invalid';
-    final updated = await rows('''
+    final updated = await rows(
+      '''
       UPDATE "ClassroomSubmission" s SET feedback = @feedback,
         "feedbackAt" = now(), status = 'REVIEWED', "updatedAt" = now()
       WHERE s.id = @submissionId AND s."classroomId" = @classroomId
@@ -613,29 +955,49 @@ extension ClassroomData on DataStore {
             WHERE c.id = s."classroomId" AND sm."userId" = @userId
               AND sm.role IN ('ADMIN', 'TEACHER')))
       RETURNING s.id
-    ''', {'feedback': note, 'submissionId': submissionId,
-      'classroomId': classroomId, 'userId': userId});
+    ''',
+      {
+        'feedback': note,
+        'submissionId': submissionId,
+        'classroomId': classroomId,
+        'userId': userId,
+      },
+    );
     return updated.isEmpty ? 'forbidden' : 'saved';
   }
 
-  Future<List<Map<String, dynamic>>> classroomTeachers(String userId, String classroomId) => rows('''
+  Future<List<Map<String, dynamic>>> classroomTeachers(
+    String userId,
+    String classroomId,
+  ) => rows(
+    '''
     SELECT u.name, cast(cm.role AS text) AS role FROM "ClassroomMember" cm
     JOIN "User" u ON u.id = cm."userId"
     WHERE cm."classroomId" = @classroomId AND cm.role IN ('OWNER', 'ADMIN', 'TEACHER')
       AND EXISTS (SELECT 1 FROM "ClassroomMember" actor WHERE actor."classroomId" = cm."classroomId"
         AND actor."userId" = @userId AND actor.role IN ('OWNER', 'ADMIN', 'TEACHER'))
     ORDER BY cm."createdAt"
-  ''', {'classroomId': classroomId, 'userId': userId});
+  ''',
+    {'classroomId': classroomId, 'userId': userId},
+  );
 
-  Future<List<Map<String, dynamic>>> publicClassroomAnnouncements(String classroomId) => rows('''
+  Future<List<Map<String, dynamic>>> publicClassroomAnnouncements(
+    String classroomId,
+  ) => rows(
+    '''
     SELECT id, title, body, "publishedAt" FROM "ClassroomAnnouncement"
     WHERE "classroomId" = @id AND visibility = 'PUBLIC'
       AND "publishedAt" IS NOT NULL AND "publishedAt" <= now()
     ORDER BY "publishedAt" DESC, id DESC LIMIT 50
-  ''', {'id': classroomId});
+  ''',
+    {'id': classroomId},
+  );
 
   Future<List<Map<String, dynamic>>> visibleClassroomAnnouncements(
-      String classroomId, String? userId) => rows('''
+    String classroomId,
+    String? userId,
+  ) => rows(
+    '''
     SELECT a.id, a.title, a.body, a."publishedAt" FROM "ClassroomAnnouncement" a
     JOIN "Classroom" c ON c.id = a."classroomId"
     WHERE a."classroomId" = @id AND a."publishedAt" IS NOT NULL AND a."publishedAt" <= now()
@@ -646,17 +1008,27 @@ extension ClassroomData on DataStore {
           AND cm."userId" = @userId AND (a.visibility = 'MEMBERS' OR
             cm.role IN ('OWNER', 'ADMIN', 'TEACHER'))))
     ORDER BY a."publishedAt" DESC, a.id DESC LIMIT 50
-  ''', {'id': classroomId, 'userId': userId});
+  ''',
+    {'id': classroomId, 'userId': userId},
+  );
 
-  Future<List<Map<String, dynamic>>> publicClassroomAssignments(String classroomId) => rows('''
+  Future<List<Map<String, dynamic>>> publicClassroomAssignments(
+    String classroomId,
+  ) => rows(
+    '''
     SELECT id, title, body, subject, "dueAt", "publishedAt" FROM "ClassroomAssignment"
     WHERE "classroomId" = @id AND visibility = 'PUBLIC'
       AND "publishedAt" IS NOT NULL AND "publishedAt" <= now()
     ORDER BY "publishedAt" DESC, id DESC LIMIT 50
-  ''', {'id': classroomId});
+  ''',
+    {'id': classroomId},
+  );
 
   Future<List<Map<String, dynamic>>> visibleClassroomAssignments(
-      String classroomId, String? userId) => rows('''
+    String classroomId,
+    String? userId,
+  ) => rows(
+    '''
     SELECT a.id, a.title, a.body, a.subject, a."dueAt", a."publishedAt"
     FROM "ClassroomAssignment" a
     JOIN "Classroom" c ON c.id = a."classroomId"
@@ -668,20 +1040,39 @@ extension ClassroomData on DataStore {
           AND cm."userId" = @userId AND (a.visibility = 'MEMBERS' OR
             cm.role IN ('OWNER', 'ADMIN', 'TEACHER'))))
     ORDER BY a."publishedAt" DESC, a.id DESC LIMIT 50
-  ''', {'id': classroomId, 'userId': userId});
+  ''',
+    {'id': classroomId, 'userId': userId},
+  );
 }
 
-String classroomDashboardPage(List<Map<String, dynamic>> schools,
-    List<Map<String, dynamic>> classrooms, String? result) {
-  final cards = classrooms.map((classroom) => '''<article class="card stack">
+String classroomDashboardPage(
+  List<Map<String, dynamic>> schools,
+  List<Map<String, dynamic>> classrooms,
+  String? result,
+) {
+  final cards = classrooms
+      .map(
+        (classroom) =>
+            '''<article class="card stack">
     <h2>${escape(classroom['name'] as String)}</h2>
     <p>${escape(classroom['schoolName'] as String)} · ${escape(classroom['role'] as String)}</p>
     <a href="${classroomUrl(classroom['slug'] as String)}">${escape(classroomUrl(classroom['slug'] as String))}</a>
     <a href="/dashboard/classrooms/${escape(classroom['id'] as String)}">Verwalten</a>
-  </article>''').join();
-  final options = schools.map((school) => '<option value="${escape(school['id'] as String)}">${escape(school['name'] as String)}</option>').join();
+  </article>''',
+      )
+      .join();
+  final options = schools
+      .map(
+        (school) =>
+            '<option value="${escape(school['id'] as String)}">${escape(school['name'] as String)}</option>',
+      )
+      .join();
   return '''<div class="stack"><h1>Meine Klassenhomepages</h1>
-    ${result == null ? '' : '<p role="status">${result == 'taken' ? 'Dieser Spitzname ist bereits vergeben.' : result == 'forbidden' ? 'Für diese Schule fehlt die Lehrkraftberechtigung.' : 'Bitte Eingaben prüfen.'}</p>'}
+    ${result == null ? '' : '<p role="status">${result == 'taken'
+            ? 'Dieser Spitzname ist bereits vergeben.'
+            : result == 'forbidden'
+            ? 'Für diese Schule fehlt die Lehrkraftberechtigung.'
+            : 'Bitte Eingaben prüfen.'}</p>'}
     ${classrooms.isEmpty ? '<p>Du verwaltest noch keine Klassenhomepage.</p>' : '<div class="grid">$cards</div>'}
     ${schools.isEmpty ? '<p>Eine freigegebene Lehrkraftrolle in einer Schule ist zum Erstellen erforderlich.</p>' : '''
     <form method="post" action="/dashboard/classrooms/create" class="card stack">
@@ -726,14 +1117,23 @@ String classroomDashboardPage(List<Map<String, dynamic>> schools,
   </div>''';
 }
 
-String classroomManagePage(Map<String, dynamic> classroom,
-    List<Map<String, dynamic>> announcements, List<Map<String, dynamic>> assignments,
-    List<Map<String, dynamic>> teachers, List<Map<String, dynamic>> students, String? result) {
+String classroomManagePage(
+  Map<String, dynamic> classroom,
+  List<Map<String, dynamic>> announcements,
+  List<Map<String, dynamic>> assignments,
+  List<Map<String, dynamic>> teachers,
+  List<Map<String, dynamic>> students,
+  String? result,
+) {
   final id = escape(classroom['id'] as String);
   final canInvite = {'OWNER', 'ADMIN'}.contains(classroom['role']);
   return '''<div class="stack"><h1>${escape(classroom['name'] as String)} verwalten</h1>
     <p><a href="/dashboard/classrooms">Meine Klassen</a> · <a href="${classroomUrl(classroom['slug'] as String)}">Öffentliche Homepage</a></p>
-    ${result == null ? '' : '<p role="status">${result == 'created' || result == 'saved' ? 'Gespeichert.' : result == 'teacherMissing' ? 'Die Lehrkraft ist in dieser Schule nicht freigeschaltet.' : 'Änderung nicht möglich.'}</p>'}
+    ${result == null ? '' : '<p role="status">${result == 'created' || result == 'saved'
+            ? 'Gespeichert.'
+            : result == 'teacherMissing'
+            ? 'Die Lehrkraft ist in dieser Schule nicht freigeschaltet.'
+            : 'Änderung nicht möglich.'}</p>'}
     <section class="card stack"><h2>Homepage gestalten</h2>
       <p>Wie auf einer Pinnwand: Karten ziehen, Module ein- oder ausschalten und eigene Textkarten ergänzen.</p>
       <form method="post" action="/dashboard/classrooms/board" id="classroom-board-editor" data-layout="${escape(classroom['homeLayout'] as String)}">
@@ -796,28 +1196,50 @@ String classroomManagePage(Map<String, dynamic> classroom,
   </div>''';
 }
 
-String classroomPublicPage(Map<String, dynamic> classroom, String path,
-    List<Map<String, dynamic>> announcements, List<Map<String, dynamic>> assignments) {
+String classroomPublicPage(
+  Map<String, dynamic> classroom,
+  String path,
+  List<Map<String, dynamic>> announcements,
+  List<Map<String, dynamic>> assignments,
+) {
   final name = escape(classroom['name'] as String);
   final school = escape(classroom['schoolName'] as String);
   final status = classroom['status'] as String;
   final color = escape(classroom['accentColor'] as String);
   final cards = (jsonDecode(classroom['homeLayout'] as String) as List<dynamic>)
-      .whereType<Map<String, dynamic>>().where((card) => card['visible'] == true);
-  final board = cards.map((card) => switch (card['type']) {
-    'welcome' => '<article class="card stack"><h2>Willkommen</h2><p>${escape(classroom['welcomeText'] as String)}</p><p>${escape(classroom['description'] as String)}</p></article>',
-    'announcements' => '<article class="card stack"><h2>Nachrichten</h2>${announcements.isEmpty ? '<p>Keine Nachrichten.</p>' : announcements.take(3).map((item) => '<p><strong>${escape(item['title'] as String)}</strong><br>${escape(item['body'] as String)}</p>').join()}<p><a href="/nachrichten">Alle Nachrichten</a></p></article>',
-    'assignments' => '<article class="card stack"><h2>Hausaufgaben</h2>${assignments.isEmpty ? '<p>Keine Hausaufgaben.</p>' : assignments.take(3).map((item) => '<p><a href="/hausaufgaben/${escape(item['id'] as String)}">${escape(item['title'] as String)}</a></p>').join()}<p><a href="/hausaufgaben">Alle Hausaufgaben</a></p></article>',
-    'note' => '<article class="card stack"><h2>${escape(card['title'] as String)}</h2><p>${escape(card['body'] as String)}</p></article>',
-    _ => '',
-  }).join();
-  final body = status == 'ACTIVE' ? switch (path) {
-    '/' => '''<section class="classroom-hero"><p class="classroom-kicker">$school</p><h1>$name</h1></section><div class="classroom-board">$board</div>''',
-    '/nachrichten' => '<h1>Nachrichten</h1>${announcements.isEmpty ? '<p>Keine veröffentlichten Nachrichten.</p>' : announcements.map((item) => '<article class="card stack"><h2>${escape(item['title'] as String)}</h2><p>${escape(item['body'] as String)}</p></article>').join()}',
-    '/hausaufgaben' => '<h1>Hausaufgaben</h1>${assignments.isEmpty ? '<p>Keine veröffentlichten Hausaufgaben.</p>' : assignments.map((item) => '<article class="card stack"><h2><a href="/hausaufgaben/${escape(item['id'] as String)}">${escape(item['title'] as String)}</a></h2><p>${escape(item['body'] as String)}</p><p>Fach: ${escape(item['subject'] as String)}</p></article>').join()}',
-    _ => '<h1>Seite nicht gefunden</h1>',
-  } : '<h1>${status == 'ARCHIVED' ? 'Klasse archiviert' : 'Klasse nicht verfügbar'}</h1>';
-  final title = path == '/nachrichten' ? 'Nachrichten' : path == '/hausaufgaben' ? 'Hausaufgaben' : name;
+      .whereType<Map<String, dynamic>>()
+      .where((card) => card['visible'] == true);
+  final board = cards
+      .map(
+        (card) => switch (card['type']) {
+          'welcome' =>
+            '<article class="card stack"><h2>Willkommen</h2><p>${escape(classroom['welcomeText'] as String)}</p><p>${escape(classroom['description'] as String)}</p></article>',
+          'announcements' =>
+            '<article class="card stack"><h2>Nachrichten</h2>${announcements.isEmpty ? '<p>Keine Nachrichten.</p>' : announcements.take(3).map((item) => '<p><strong>${escape(item['title'] as String)}</strong><br>${escape(item['body'] as String)}</p>').join()}<p><a href="/nachrichten">Alle Nachrichten</a></p></article>',
+          'assignments' =>
+            '<article class="card stack"><h2>Hausaufgaben</h2>${assignments.isEmpty ? '<p>Keine Hausaufgaben.</p>' : assignments.take(3).map((item) => '<p><a href="/hausaufgaben/${escape(item['id'] as String)}">${escape(item['title'] as String)}</a></p>').join()}<p><a href="/hausaufgaben">Alle Hausaufgaben</a></p></article>',
+          'note' =>
+            '<article class="card stack"><h2>${escape(card['title'] as String)}</h2><p>${escape(card['body'] as String)}</p></article>',
+          _ => '',
+        },
+      )
+      .join();
+  final body = status == 'ACTIVE'
+      ? switch (path) {
+          '/' =>
+            '''<section class="classroom-hero"><p class="classroom-kicker">$school</p><h1>$name</h1></section><div class="classroom-board">$board</div>''',
+          '/nachrichten' =>
+            '<h1>Nachrichten</h1>${announcements.isEmpty ? '<p>Keine veröffentlichten Nachrichten.</p>' : announcements.map((item) => '<article class="card stack"><h2>${escape(item['title'] as String)}</h2><p>${escape(item['body'] as String)}</p></article>').join()}',
+          '/hausaufgaben' =>
+            '<h1>Hausaufgaben</h1>${assignments.isEmpty ? '<p>Keine veröffentlichten Hausaufgaben.</p>' : assignments.map((item) => '<article class="card stack"><h2><a href="/hausaufgaben/${escape(item['id'] as String)}">${escape(item['title'] as String)}</a></h2><p>${escape(item['body'] as String)}</p><p>Fach: ${escape(item['subject'] as String)}</p></article>').join()}',
+          _ => '<h1>Seite nicht gefunden</h1>',
+        }
+      : '<h1>${status == 'ARCHIVED' ? 'Klasse archiviert' : 'Klasse nicht verfügbar'}</h1>';
+  final title = path == '/nachrichten'
+      ? 'Nachrichten'
+      : path == '/hausaufgaben'
+      ? 'Hausaufgaben'
+      : name;
   return '''<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>$title · $name · BenConnect Klassen</title><link rel="stylesheet" href="/style.css"><style>
       :root{--accent:$color}
@@ -848,9 +1270,13 @@ String classroomPublicPage(Map<String, dynamic> classroom, String path,
     </div></header><main class="wrap stack" id="main">$body</main><footer><div class="wrap">$school · <a href="https://benconnect.cyou">BenConnect</a></div></footer></body></html>''';
 }
 
-String classroomAssignmentPage(Map<String, dynamic> assignment,
-    Map<String, dynamic>? membership, Map<String, dynamic>? submission, String? result,
-    List<Map<String, dynamic>> files) {
+String classroomAssignmentPage(
+  Map<String, dynamic> assignment,
+  Map<String, dynamic>? membership,
+  Map<String, dynamic>? submission,
+  String? result,
+  List<Map<String, dynamic>> files,
+) {
   final title = escape(assignment['title'] as String);
   final id = escape(assignment['id'] as String);
   final canSubmit = membership?['role'] == 'STUDENT';
@@ -859,8 +1285,13 @@ String classroomAssignmentPage(Map<String, dynamic> assignment,
     <body><main class="wrap stack"><p><a href="/hausaufgaben">Hausaufgaben</a></p>
       <h1>$title</h1><p>Fach: ${escape(assignment['subject'] as String)}</p>
       <p>${escape(assignment['body'] as String)}</p>
-      ${result == null ? '' : '<p role="status">${result == 'late' ? 'Verspätet abgegeben.' : result == 'submitted' ? 'Abgabe gespeichert.' : 'Abgabe nicht möglich.'}</p>'}
-      ${canSubmit ? '''<section class="card stack"><h2>Deine Abgabe</h2>
+      ${result == null ? '' : '<p role="status">${result == 'late'
+            ? 'Verspätet abgegeben.'
+            : result == 'submitted'
+            ? 'Abgabe gespeichert.'
+            : 'Abgabe nicht möglich.'}</p>'}
+      ${canSubmit
+      ? '''<section class="card stack"><h2>Deine Abgabe</h2>
         ${submission == null ? '' : '<p>Status: ${escape(submission['status'] as String)}</p>'}
         ${submission?['feedback'] == null ? '' : '<p>Rückmeldung: ${escape(submission!['feedback'] as String)}</p>'}
         ${files.isEmpty ? '' : '<h3>Deine Dateien</h3><ul>${files.map((file) => '<li><a href="/dateien/${escape(file['id'] as String)}">${escape(file['filename'] as String)}</a></li>').join()}</ul>'}
@@ -874,13 +1305,20 @@ String classroomAssignmentPage(Map<String, dynamic> assignment,
             <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required></label>
           <button>Datei abgeben</button>
           <p>Bis zu drei Dateien pro Hausaufgabe. Deine Lehrkräfte können die Dateien sehen.</p>
-        </form></section>''' : membership == null ? '''<p><a href="/login?next=${Uri.encodeComponent('/hausaufgaben/${assignment['id']}')}">Anmelden, um abzugeben</a></p>''' : ''}
+        </form></section>'''
+      : membership == null
+      ? '''<p><a href="/login?next=${Uri.encodeComponent('/hausaufgaben/${assignment['id']}')}">Anmelden, um abzugeben</a></p>'''
+      : ''}
     </main></body></html>''';
 }
 
-String classroomSubmissionsPage(Map<String, dynamic> classroom,
-    Map<String, dynamic> assignment, List<Map<String, dynamic>> submissions, String? result,
-    Map<String, List<Map<String, dynamic>>> files) {
+String classroomSubmissionsPage(
+  Map<String, dynamic> classroom,
+  Map<String, dynamic> assignment,
+  List<Map<String, dynamic>> submissions,
+  String? result,
+  Map<String, List<Map<String, dynamic>>> files,
+) {
   final classroomId = escape(classroom['id'] as String);
   final assignmentId = escape(assignment['id'] as String);
   return '''<div class="stack"><p><a href="/dashboard/classrooms/$classroomId">Zur Klassenverwaltung</a></p>
@@ -905,7 +1343,8 @@ String classroomSubmissionsPage(Map<String, dynamic> classroom,
 String classroomMemberPage(Map<String, dynamic> classroom, UserAccount user) {
   final role = classroom['role'] as String;
   final manage = {'OWNER', 'ADMIN', 'TEACHER'}.contains(role)
-    ? '<a href="https://benconnect.cyou/dashboard/classrooms/${escape(classroom['id'] as String)}">Klasse verwalten</a>' : '';
+      ? '<a href="https://benconnect.cyou/dashboard/classrooms/${escape(classroom['id'] as String)}">Klasse verwalten</a>'
+      : '';
   return '''<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Klassenbereich · ${escape(classroom['name'] as String)}</title><link rel="stylesheet" href="/style.css"></head>
     <body><main class="wrap stack"><h1>${escape(classroom['name'] as String)}</h1>

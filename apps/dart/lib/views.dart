@@ -1,7 +1,13 @@
 import 'data.dart';
 import 'site.dart';
 
-String loginPage(bool en, {bool invalid = false, bool signedOut = false, String? next}) => '''
+String loginPage(
+  bool en, {
+  bool invalid = false,
+  bool signedOut = false,
+  String? next,
+}) =>
+    '''
 <div class="stack narrow">
   <h1>${en ? 'Sign in' : 'Anmelden'}</h1>
   <p>${en ? 'Sign in with your verified email address.' : 'Melde dich mit deiner bestätigten E-Mail-Adresse an.'}</p>
@@ -16,7 +22,8 @@ String loginPage(bool en, {bool invalid = false, bool signedOut = false, String?
   </form>
 </div>''';
 
-String logoutPage(bool en) => '''
+String logoutPage(bool en) =>
+    '''
 <div class="stack narrow">
   <h1>${en ? 'Sign out' : 'Abmelden'}</h1>
   <p>${en ? 'Do you want to end your session on this device?' : 'Möchtest du deine Sitzung auf diesem Gerät beenden?'}</p>
@@ -26,8 +33,14 @@ String logoutPage(bool en) => '''
   </form>
 </div>''';
 
-String registerPage(bool en, {bool enabled = false, String? pendingEmail, String? result}) {
-  if (!enabled) return '''<div class="stack narrow"><h1>${en ? 'Create an account' : 'Konto erstellen'}</h1>
+String registerPage(
+  bool en, {
+  bool enabled = false,
+  String? pendingEmail,
+  String? result,
+}) {
+  if (!enabled)
+    return '''<div class="stack narrow"><h1>${en ? 'Create an account' : 'Konto erstellen'}</h1>
     <p>${en ? 'Registration is currently closed.' : 'Die Registrierung ist derzeit geschlossen.'} <a href="/login">${en ? 'Sign in' : 'Zur Anmeldung'}</a></p></div>''';
   return '''<div class="stack narrow"><h1>${en ? 'Create an account' : 'Konto erstellen'}</h1>
     <p>${en ? 'You will receive a six-digit code by email.' : 'Du erhältst einen sechsstelligen Code per E-Mail.'}</p>
@@ -46,7 +59,8 @@ String registerPage(bool en, {bool enabled = false, String? pendingEmail, String
   </div>''';
 }
 
-String forgotPasswordPage(bool en, {String? result}) => '''<div class="stack narrow">
+String forgotPasswordPage(bool en, {String? result}) =>
+    '''<div class="stack narrow">
   <h1>${en ? 'Reset your password' : 'Passwort zurücksetzen'}</h1>
   <p>${en ? 'Request a link to set a new password.' : 'Fordere einen Link für ein neues Passwort an.'}</p>
   ${result == 'sent' ? '<p role="status">${en ? 'If an account exists, you will receive an email.' : 'Wenn ein passendes Konto existiert, erhältst du eine E-Mail.'}</p>' : ''}
@@ -58,7 +72,8 @@ String forgotPasswordPage(bool en, {String? result}) => '''<div class="stack nar
 </div>''';
 
 String resetPasswordPage(bool en, String? email, String? token) {
-  if (email == null || token == null) return '''<div class="stack narrow"><h1>${en ? 'Set a new password' : 'Neues Passwort festlegen'}</h1>
+  if (email == null || token == null)
+    return '''<div class="stack narrow"><h1>${en ? 'Set a new password' : 'Neues Passwort festlegen'}</h1>
     <p>${en ? 'The link is missing or has expired.' : 'Der Link fehlt oder ist abgelaufen.'} <a href="/forgot-password">${en ? 'Request a new link' : 'Neuen Link anfordern'}</a></p></div>''';
   return '''<div class="stack narrow"><h1>${en ? 'Set a new password' : 'Neues Passwort festlegen'}</h1>
     <p>${en ? 'Use at least twelve characters.' : 'Verwende mindestens zwölf Zeichen.'}</p>
@@ -71,12 +86,17 @@ String resetPasswordPage(bool en, String? email, String? token) {
 }
 
 String sessionAgent(Object? value, bool en) {
-  if (value is! String || value.isEmpty) return en ? 'Unknown browser' : 'Unbekannter Browser';
+  if (value is! String || value.isEmpty)
+    return en ? 'Unknown browser' : 'Unbekannter Browser';
   return value.length > 180 ? value.substring(0, 180) : value;
 }
 
-String dashboardPage(UserAccount user, List<Map<String, dynamic>> groups,
-    List<Map<String, dynamic>> bookings, bool en) {
+String dashboardPage(
+  UserAccount user,
+  List<Map<String, dynamic>> groups,
+  List<Map<String, dynamic>> bookings,
+  bool en,
+) {
   final groupItems = groups.isEmpty
       ? '<p>${en ? 'You have not joined any study groups yet.' : 'Du bist noch keiner Lerngruppe beigetreten.'}</p>'
       : '<ul>${groups.map((group) => '<li>${escape(group['name'] as String)}</li>').join()}</ul>';
@@ -97,12 +117,25 @@ String dashboardPage(UserAccount user, List<Map<String, dynamic>> groups,
   </div>''';
 }
 
-String settingsPage(UserAccount user, String? currentSessionId,
-    List<Map<String, dynamic>> sessions, bool en, {String? result}) => '''
+String settingsPage(
+  UserAccount user,
+  String? currentSessionId,
+  List<Map<String, dynamic>> sessions,
+  bool en, {
+  String? result,
+}) =>
+    '''
 <div class="stack"><h1>${en ? 'Settings' : 'Einstellungen'}</h1>
   <section class="card stack"><h2>${en ? 'Your data' : 'Deine Daten'}</h2>
     <p>${en ? 'Download your account data as a JSON file: profile, sessions, study groups and room bookings. Passwords and session tokens are not included.' : 'Lade deine Kontodaten als JSON-Datei herunter: Profil, Sitzungen, Lerngruppen und Raumbuchungen. Passwörter und Sitzungs-Token sind nicht enthalten.'}</p>
     <a class="button secondary dashboard-shortcut" href="/dashboard/settings/export">${en ? 'Download data export' : 'Datenexport herunterladen'}</a>
+  </section>
+  <section class="card stack"><h2>${en ? 'Delete account' : 'Konto löschen'}</h2>
+    <p>${en ? 'Your name and email address are replaced, your sign-in ends and your group and class memberships are removed. Content you wrote (messages, submissions, applications) stays and is shown as “Deleted account”. This cannot be undone.' : 'Dein Name und deine E-Mail-Adresse werden durch Platzhalter ersetzt, die Anmeldung endet und Gruppen- sowie Klassenmitgliedschaften werden entfernt. Von dir verfasste Inhalte (Nachrichten, Abgaben, Anträge) bleiben erhalten und erscheinen als „Gelöschtes Konto“. Das kann nicht rückgängig gemacht werden.'}</p>
+    <form method="post" action="/dashboard/settings/anonymize" class="stack">
+      <label>${en ? 'Confirm with your password' : 'Mit Passwort bestätigen'}<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="danger">${en ? 'Anonymize my account' : 'Konto anonymisieren'}</button>
+    </form>
   </section>
   ${result == null ? '' : '<p role="status">${result == 'saved' ? (en ? 'Changes saved.' : 'Änderungen gespeichert.') : (en ? 'Check your details.' : 'Prüfe deine Angaben.')}</p>'}
   <section class="card stack"><h2>${en ? 'Profile' : 'Profil'}</h2>
@@ -125,27 +158,47 @@ String settingsPage(UserAccount user, String? currentSessionId,
   </section>
 </div>''';
 
-String schoolsPage(List<Map<String, dynamic>> schools, bool en) => '''
+String schoolsPage(List<Map<String, dynamic>> schools, bool en) =>
+    '''
 <div class="stack"><h1>${en ? 'My schools' : 'Meine Schulen'}</h1>
   <div><a class="button secondary" href="/dashboard/schools/apply">${en ? 'Apply for a school workspace' : 'Schule beantragen'}</a></div>
   ${schools.isEmpty ? '<p>${en ? 'Your account is not associated with a school yet.' : 'Dein Konto ist noch keiner Schule zugeordnet.'}</p>' : ''}
   ${schools.map((school) => '''<article class="card stack"><h2><a href="/dashboard/schools/${escape(school['id'] as String)}">${escape(school['name'] as String)}</a></h2>
-    <p>${school['role'] == 'ADMIN' ? (en ? 'School administrator' : 'Schuladministration') : school['role'] == 'TEACHER' ? (en ? 'Teacher' : 'Lehrkraft') : (en ? 'Member' : 'Mitglied')}</p>
+    <p>${school['role'] == 'ADMIN'
+        ? (en ? 'School administrator' : 'Schuladministration')
+        : school['role'] == 'TEACHER'
+        ? (en ? 'Teacher' : 'Lehrkraft')
+        : (en ? 'Member' : 'Mitglied')}</p>
   </article>''').join()}
 </div>''';
 
-String schoolDetailPage(Map<String, dynamic> school, List<Map<String, dynamic>> groups,
-    List<Map<String, dynamic>> members, bool en, {String? result}) {
+String schoolDetailPage(
+  Map<String, dynamic> school,
+  List<Map<String, dynamic>> groups,
+  List<Map<String, dynamic>> members,
+  bool en, {
+  String? result,
+}) {
   final schoolId = school['id'] as String;
   final admin = school['role'] == 'ADMIN';
   final feedback = <String, String>{
     'saved': en ? 'Changes saved.' : 'Änderung gespeichert.',
     'invalid': en ? 'Check the details you entered.' : 'Prüfe die Eingaben.',
-    'missing': en ? 'This entry is unavailable.' : 'Dieser Eintrag ist nicht verfügbar.',
-    'account': en ? 'There is no verified account for this email address.' : 'Für diese Adresse ist kein verifiziertes Konto verfügbar.',
-    'full': en ? 'This study group is full.' : 'Diese Lerngruppe ist bereits voll.',
-    'teacherHasClasses': en ? 'Transfer the classes to another teacher first.' : 'Übertrage die Klassen zuerst an eine andere Lehrkraft.',
-    'capacity': en ? 'Capacity cannot be lower than current membership.' : 'Die Kapazität liegt unter der Mitgliederzahl.',
+    'missing': en
+        ? 'This entry is unavailable.'
+        : 'Dieser Eintrag ist nicht verfügbar.',
+    'account': en
+        ? 'There is no verified account for this email address.'
+        : 'Für diese Adresse ist kein verifiziertes Konto verfügbar.',
+    'full': en
+        ? 'This study group is full.'
+        : 'Diese Lerngruppe ist bereits voll.',
+    'teacherHasClasses': en
+        ? 'Transfer the classes to another teacher first.'
+        : 'Übertrage die Klassen zuerst an eine andere Lehrkraft.',
+    'capacity': en
+        ? 'Capacity cannot be lower than current membership.'
+        : 'Die Kapazität liegt unter der Mitgliederzahl.',
   };
   return '''<div class="stack"><a href="/dashboard/schools">${en ? 'My schools' : 'Meine Schulen'}</a>
     <h1>${escape(school['name'] as String)}</h1>
@@ -201,19 +254,36 @@ String schoolDetailPage(Map<String, dynamic> school, List<Map<String, dynamic>> 
   </div>''';
 }
 
-String adminAction(String id, String intent, String label) => '''<form method="post" action="/admin/manage">
+String adminAction(String id, String intent, String label) =>
+    '''<form method="post" action="/admin/manage">
   <input type="hidden" name="id" value="${escape(id)}"><button name="intent" value="$intent">$label</button></form>''';
 
-String adminRename(String id, String intent, String name, String label, int maxLength) => '''<details><summary>$label ändern</summary>
+String adminRename(
+  String id,
+  String intent,
+  String name,
+  String label,
+  int maxLength,
+) =>
+    '''<details><summary>$label ändern</summary>
   <form method="post" action="/admin/manage" class="stack"><input type="hidden" name="id" value="${escape(id)}">
     <label>$label<input name="name" value="${escape(name)}" minlength="2" maxlength="$maxLength" required></label>
     <button name="intent" value="$intent">$label speichern</button>
   </form></details>''';
 
-String tutorApplicationPage(String agreement, UserAccount? user, String? status, String? result) {
-  final responsibilityDate = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+String tutorApplicationPage(
+  String agreement,
+  UserAccount? user,
+  String? status,
+  String? result,
+) {
+  final responsibilityDate = DateTime.now().toUtc().toIso8601String().substring(
+    0,
+    10,
+  );
   final messages = {
-    'invalid': 'Gib ein gültiges Geburtsdatum an und bestätige beide Bedingungen.',
+    'invalid':
+        'Gib ein gültiges Geburtsdatum an und bestätige beide Bedingungen.',
     'guardianEmail': 'Gib für die Elternzustimmung eine gültige E-Mail-Adresse ein, die sich von deiner eigenen unterscheidet.',
     'mailUnavailable': 'Die Zustimmungsanfrage konnte nicht versendet werden. Bitte versuche es später erneut.',
     'wait': 'Die Anfrage kann frühestens nach fünf Minuten erneut versendet werden.',
@@ -221,7 +291,8 @@ String tutorApplicationPage(String agreement, UserAccount? user, String? status,
     'exists': 'Deine Bewerbung wird bereits geprüft. Bitte warte auf eine Entscheidung.',
   };
   final states = {
-    'AWAITING_GUARDIAN': 'Deine Bewerbung wartet auf die Zustimmung eines Sorgeberechtigten.',
+    'AWAITING_GUARDIAN':
+        'Deine Bewerbung wartet auf die Zustimmung eines Sorgeberechtigten.',
     'PENDING_REVIEW': 'Deine Bewerbung liegt der Verwaltung zur Prüfung vor.',
     'GUARDIAN_DECLINED': 'Die Zustimmung zur Tutorentätigkeit wurde abgelehnt.',
     'APPROVED': 'Deine Tutorenberechtigung ist freigeschaltet.',
@@ -233,8 +304,10 @@ String tutorApplicationPage(String agreement, UserAccount? user, String? status,
     <section class="card stack narrow">
       <h1>Als Tutor bewerben</h1>
       ${message == null ? '' : '<p role="status">$message</p>'}
-      ${user == null ? '<p><a class="button" href="/login?next=%2FTutor">Zur Bewerbung anmelden</a></p>' :
-        status == null || status == 'REJECTED' || status == 'GUARDIAN_DECLINED' || status == 'APPROVED' ? '''
+      ${user == null
+      ? '<p><a class="button" href="/login?next=%2FTutor">Zur Bewerbung anmelden</a></p>'
+      : status == null || status == 'REJECTED' || status == 'GUARDIAN_DECLINED' || status == 'APPROVED'
+      ? '''
         ${status == null ? '' : '<p role="status">${states[status]} Du kannst dich erneut bewerben.</p>'}
         ${status == 'APPROVED' ? '<p>Bei einer erneuten Bewerbung wird deine Tutorenberechtigung bis zur erneuten Prüfung pausiert.</p>' : ''}
         <form class="stack" method="post" action="/Tutor/apply">
@@ -266,9 +339,8 @@ String tutorApplicationPage(String agreement, UserAccount? user, String? status,
             </label>
           </section>
           <div><button>Bewerbung abschicken</button></div>
-        </form>''' :
-        '<p role="status">${states[status]}</p>${status == 'AWAITING_GUARDIAN' ?
-          '<form method="post" action="/Tutor/resend"><button class="secondary">Zustimmungsanfrage erneut senden</button></form>' : ''}'}
+        </form>'''
+      : '<p role="status">${states[status]}</p>${status == 'AWAITING_GUARDIAN' ? '<form method="post" action="/Tutor/resend"><button class="secondary">Zustimmungsanfrage erneut senden</button></form>' : ''}'}
     </section>
     <div id="tutor-agreement">$agreement</div>
   </div>''';
@@ -276,7 +348,8 @@ String tutorApplicationPage(String agreement, UserAccount? user, String? status,
 
 String tutorConsentPage(String token, String? applicant, String? result) {
   final message = switch (result) {
-    'approved' => 'Ihre Zustimmung wurde gespeichert. BenConnect prüft nun die Bewerbung.',
+    'approved' =>
+      'Ihre Zustimmung wurde gespeichert. BenConnect prüft nun die Bewerbung.',
     'declined' => 'Ihre Ablehnung wurde gespeichert.',
     _ => 'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.',
   };
@@ -296,7 +369,11 @@ String tutorConsentPage(String token, String? applicant, String? result) {
   </section>''';
 }
 
-String tutorAdminPage(List<Map<String, dynamic>> applications, String? result) => '''
+String tutorAdminPage(
+  List<Map<String, dynamic>> applications,
+  String? result,
+) =>
+    '''
   <div class="stack" lang="de">
     <h1>Tutorbewerbungen</h1><p><a href="/admin">Zur Verwaltung</a></p>
     ${result == null ? '' : '<p role="status">${result == 'saved' ? 'Entscheidung gespeichert.' : 'Diese Bewerbung kann derzeit nicht bearbeitet werden.'}</p>'}
@@ -317,18 +394,26 @@ String tutorAdminPage(List<Map<String, dynamic>> applications, String? result) =
     }).join()}
   </div>''';
 
-String adminPage(List<Map<String, dynamic>> schools,
-    List<Map<String, dynamic>> partners,
-    {required String adminId, required List<Map<String, dynamic>> users,
-    required List<Map<String, dynamic>> groups,
-    required List<Map<String, dynamic>> providers,
-    required List<Map<String, dynamic>> rooms,
-    required List<Map<String, dynamic>> allSchools,
-    required List<Map<String, dynamic>> bookings,
-    String? result}) => '''
+String adminPage(
+  List<Map<String, dynamic>> schools,
+  List<Map<String, dynamic>> partners, {
+  required String adminId,
+  required List<Map<String, dynamic>> users,
+  required List<Map<String, dynamic>> groups,
+  required List<Map<String, dynamic>> providers,
+  required List<Map<String, dynamic>> rooms,
+  required List<Map<String, dynamic>> allSchools,
+  required List<Map<String, dynamic>> bookings,
+  String? result,
+}) =>
+    '''
 <div class="stack"><h1>Verwaltung</h1>
   <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a><a href="/admin/tutors">Tutorbewerbungen</a><a href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
-  ${result == null ? '' : '<p role="status">${result == 'saved' ? 'Änderung gespeichert.' : result == 'partnerExists' ? 'Das Konto hat bereits einen Partnerzugang.' : 'Datensatz nicht verfügbar.'}</p>'}
+  ${result == null ? '' : '<p role="status">${result == 'saved'
+              ? 'Änderung gespeichert.'
+              : result == 'partnerExists'
+              ? 'Das Konto hat bereits einen Partnerzugang.'
+              : 'Datensatz nicht verfügbar.'}</p>'}
   <section class="card stack"><h2>Offene Schulanträge</h2>
     ${schools.isEmpty ? '<p>Keine offenen Schulanträge.</p>' : ''}
     ${schools.map((application) => '''<article class="stack"><h3>${escape(application['name'] as String)}</h3>
@@ -358,7 +443,11 @@ String adminPage(List<Map<String, dynamic>> schools,
       <label>Startpasswort<input name="password" type="password" minlength="12" maxlength="128" required></label>
       <button name="intent" value="createAccount">Bestätigtes Konto anlegen</button>
     </form>
-    ${users.map((user) => '''<div><p>${escape(user['name'] as String)} · ${escape(user['email'] as String)} · ${user['isAdmin'] == true ? 'Admin' : user['emailVerified'] == true ? 'Bestätigt' : 'Unbestätigt'}</p>
+    ${users.map((user) => '''<div><p>${escape(user['name'] as String)} · ${escape(user['email'] as String)} · ${user['isAdmin'] == true
+        ? 'Admin'
+        : user['emailVerified'] == true
+        ? 'Bestätigt'
+        : 'Unbestätigt'}</p>
       ${adminRename(user['id'] as String, 'renameAccount', user['name'] as String, 'Anzeigename', 100)}
       ${user['id'] == adminId ? '' : '''${user['emailVerified'] == true ? adminAction(user['id'] as String, user['isAdmin'] == true ? 'revoke' : 'grant', user['isAdmin'] == true ? 'Adminrechte entziehen' : 'Adminrechte vergeben') : ''}
         ${adminAction(user['id'] as String, 'sessions', 'Sitzungen beenden')}'''}
@@ -423,9 +512,16 @@ String adminPage(List<Map<String, dynamic>> schools,
   </section>
 </div>''';
 
-String classesPage(Map<String, dynamic> school, String userId,
-    List<Map<String, dynamic>> classes, List<Map<String, dynamic>> roster,
-    List<Map<String, dynamic>> teachers, bool en, bool canPrepareAccounts, {String? result}) {
+String classesPage(
+  Map<String, dynamic> school,
+  String userId,
+  List<Map<String, dynamic>> classes,
+  List<Map<String, dynamic>> roster,
+  List<Map<String, dynamic>> teachers,
+  bool en,
+  bool canPrepareAccounts, {
+  String? result,
+}) {
   final schoolId = school['id'] as String;
   final role = school['role'] as String;
   final admin = role == 'ADMIN';
@@ -433,11 +529,21 @@ String classesPage(Map<String, dynamic> school, String userId,
   final messages = <String, String>{
     'saved': en ? 'Changes saved.' : 'Änderung gespeichert.',
     'invalid': en ? 'Check the details you entered.' : 'Prüfe die Eingaben.',
-    'accountCreated': en ? 'School account created and assigned to the class.' : 'Schulkonto angelegt und der Klasse zugeordnet.',
-    'accountExists': en ? 'An account already exists for this address.' : 'Für diese Adresse gibt es bereits ein Konto.',
-    'memberMissing': en ? 'No eligible school member was found.' : 'Für diese Klasse ist kein passendes Schulmitglied verfügbar.',
-    'teacherMissing': en ? 'Choose a teacher or administrator from this school.' : 'Wähle eine Lehrkraft oder Schuladministration aus dieser Schule.',
-    'registrationClosed': en ? 'New accounts cannot be verified right now.' : 'Neue Konten können derzeit nicht bestätigt werden.',
+    'accountCreated': en
+        ? 'School account created and assigned to the class.'
+        : 'Schulkonto angelegt und der Klasse zugeordnet.',
+    'accountExists': en
+        ? 'An account already exists for this address.'
+        : 'Für diese Adresse gibt es bereits ein Konto.',
+    'memberMissing': en
+        ? 'No eligible school member was found.'
+        : 'Für diese Klasse ist kein passendes Schulmitglied verfügbar.',
+    'teacherMissing': en
+        ? 'Choose a teacher or administrator from this school.'
+        : 'Wähle eine Lehrkraft oder Schuladministration aus dieser Schule.',
+    'registrationClosed': en
+        ? 'New accounts cannot be verified right now.'
+        : 'Neue Konten können derzeit nicht bestätigt werden.',
   };
   return '''<div class="stack"><a href="/dashboard/schools/$schoolId">${escape(school['name'] as String)}</a>
     <h1>${en ? 'Classes' : 'Klassen'}</h1>
@@ -449,10 +555,10 @@ String classesPage(Map<String, dynamic> school, String userId,
     </form>''' : ''}
     ${classes.isEmpty ? '<p>${en ? 'No classes have been assigned to your account yet.' : 'Deinem Konto sind noch keine Klassen zugeordnet.'}</p>' : ''}
     ${classes.map((classroom) {
-      final classId = classroom['id'] as String;
-      final canManage = admin || (role == 'TEACHER' && classroom['teacherId'] == userId);
-      final members = roster.where((item) => item['classId'] == classId).toList();
-      return '''<article class="card stack" id="class-$classId"><h2>${escape(classroom['name'] as String)}</h2>
+    final classId = classroom['id'] as String;
+    final canManage = admin || (role == 'TEACHER' && classroom['teacherId'] == userId);
+    final members = roster.where((item) => item['classId'] == classId).toList();
+    return '''<article class="card stack" id="class-$classId"><h2>${escape(classroom['name'] as String)}</h2>
         <p>${en ? 'Teacher' : 'Lehrkraft'} ${escape(classroom['teacherName'] as String)}</p>
         ${canManage ? '''<details><summary>${en ? 'Manage class' : 'Klasse verwalten'}</summary>
           <form method="post" action="/dashboard/schools/classes/manage" class="stack">
@@ -489,11 +595,15 @@ String classesPage(Map<String, dynamic> school, String userId,
           </form><a href="/register">${en ? 'Open registration' : 'Zur Registrierungsseite'}</a>
         </details>''' : ''}''' : ''}
       </article>''';
-    }).join()}
+  }).join()}
   </div>''';
 }
 
-String schoolApplicationPage(Map<String, dynamic>? application, bool en, {String? result}) {
+String schoolApplicationPage(
+  Map<String, dynamic>? application,
+  bool en, {
+  String? result,
+}) {
   final status = application?['status'];
   final name = escape(application?['name'] as String? ?? '');
   return '''<div class="stack narrow"><a href="/dashboard/schools">${en ? 'My schools' : 'Meine Schulen'}</a>
@@ -513,7 +623,12 @@ String schoolApplicationPage(Map<String, dynamic>? application, bool en, {String
   </div>''';
 }
 
-String partnerApplicationPage(Map<String, dynamic>? application, bool membership, bool en, {String? result}) {
+String partnerApplicationPage(
+  Map<String, dynamic>? application,
+  bool membership,
+  bool en, {
+  String? result,
+}) {
   final status = application?['status'];
   final name = escape(application?['organization'] as String? ?? '');
   return '''<div class="stack narrow"><h1>${en ? 'Become a room provider' : 'Raumpartner werden'}</h1>
@@ -534,91 +649,187 @@ String partnerApplicationPage(Map<String, dynamic>? application, bool membership
   </div>''';
 }
 
-String partnerProfiles(List<Map<String, dynamic>> profiles, bool en) => profiles.isEmpty
-  ? '' : '<div class="grid">${profiles.map((profile) {
-    final website = Uri.tryParse(profile['website'] as String? ?? '');
-    final safeWebsite = website != null && website.scheme == 'https' && website.host.isNotEmpty &&
-      website.userInfo.isEmpty ? website.toString() : null;
-    return '''<article class="card stack break">
+String partnerProfiles(List<Map<String, dynamic>> profiles, bool en) =>
+    profiles.isEmpty
+    ? ''
+    : '<div class="grid">${profiles.map((profile) {
+        final website = Uri.tryParse(profile['website'] as String? ?? '');
+        final safeWebsite = website != null && website.scheme == 'https' && website.host.isNotEmpty && website.userInfo.isEmpty ? website.toString() : null;
+        return '''<article class="card stack break">
       ${profile['hasLogo'] == true ? '<img src="/api/partner-logos/${escape(profile['id'] as String)}" alt="" width="160" height="80" style="object-fit:contain;object-position:left;width:160px;height:80px">' : ''}
       <h2>${escape(profile['name'] as String)}</h2><p>${escape(profile['description'] as String)}</p>
       ${safeWebsite == null ? '' : '<a href="${escape(safeWebsite)}" rel="noopener noreferrer">${en ? 'Visit ' : 'Website von '}${escape(profile['name'] as String)}</a>'}
     </article>''';
-  }).join()}</div>';
+      }).join()}</div>';
 
-String providerPage(List<Map<String, dynamic>> providers,
-    Map<String, List<Map<String, dynamic>>> rooms,
-    Map<String, List<Map<String, dynamic>>> windows,
-    Map<String, dynamic>? booking, String? number, bool en, {String? result}) {
-  if (providers.isEmpty) return '''<div class="stack"><h1>${en ? 'Room provider portal' : 'Raumpartnerportal'}</h1>
+String dateTimeHelp(bool en) => en
+    ? 'Times are in Europe/Berlin, in steps of 15 minutes.'
+    : 'Zeiten in Europe/Berlin, in Schritten von 15 Minuten.';
+
+String providerPage(
+  List<Map<String, dynamic>> providers,
+  Map<String, List<Map<String, dynamic>>> rooms,
+  Map<String, List<Map<String, dynamic>>> windows,
+  Map<String, dynamic>? booking,
+  String? number,
+  bool en, {
+  String? result,
+}) {
+  if (providers.isEmpty)
+    return '''<div class="stack"><h1>${en ? 'Room provider portal' : 'Raumpartnerportal'}</h1>
     <p>${en ? 'Your account is not associated with a verified room provider.' : 'Dein Konto ist keinem verifizierten Raumpartner zugeordnet.'}</p>
     <a href="/provider/apply">${en ? 'Become a room provider' : 'Raumpartner werden'}</a></div>''';
   final feedback = <String, String>{
-    'invalid': en ? 'Check your details, confirmations and time slots.' : 'Prüfe deine Angaben, Freigaben und Zeitfenster.',
-    'denied': en ? 'You do not have permission to change this entry.' : 'Für diesen Eintrag fehlt die Berechtigung.',
+    'invalid': en
+        ? 'Check your details, confirmations and time slots.'
+        : 'Prüfe deine Angaben, Freigaben und Zeitfenster.',
+    'denied': en
+        ? 'You do not have permission to change this entry.'
+        : 'Für diesen Eintrag fehlt die Berechtigung.',
     'renamed': en ? 'Name saved.' : 'Name gespeichert.',
-    'created': en ? 'Room created. You can now add an available time slot.' : 'Raum erstellt. Gib jetzt ein Zeitfenster frei.',
+    'created': en
+        ? 'Room created. You can now add an available time slot.'
+        : 'Raum erstellt. Gib jetzt ein Zeitfenster frei.',
     'availability': en ? 'Time slot published.' : 'Zeitfenster freigegeben.',
-    'deactivated': en ? 'The room is no longer available for new bookings.' : 'Der Raum steht für neue Buchungen nicht mehr zur Verfügung.',
+    'deactivated': en
+        ? 'The room is no longer available for new bookings.'
+        : 'Der Raum steht für neue Buchungen nicht mehr zur Verfügung.',
   };
-  return '''<div class="stack narrow"><h1>${en ? 'Room provider portal' : 'Raumpartnerportal'}</h1>
-    ${feedback[result] == null ? '' : '<p role="status">${feedback[result]}</p>'}
-    <form method="get" class="card stack"><label>${en ? 'Booking reference' : 'Buchungsnummer'}<input name="number" maxlength="36" required></label><button>${en ? 'Check booking' : 'Buchung prüfen'}</button></form>
-    ${number == null || booking != null ? '' : '<p role="status">${en ? 'No booking with that reference was found for your organization.' : 'Für deinen Partnerzugang wurde keine Buchung mit dieser Nummer gefunden.'}</p>'}
-    ${booking == null ? '' : '''<article class="card stack"><h2>${escape(booking['roomName'] as String)}</h2>
-      <p>${escape(booking['status'] as String)}</p><p>${escape(booking['startLocal'] as String)} ${en ? 'to' : 'bis'} ${escape(booking['endLocal'] as String)} · ${booking['attendees']} ${en ? 'people' : 'Personen'}</p>
-      <p class="break">${en ? 'Booking reference' : 'Buchungsnummer'} ${escape(booking['number'] as String)}</p></article>'''}
-    ${providers.map((provider) => '''<section class="card stack"><h2>${escape(provider['name'] as String)}</h2>
-      <details><summary>${en ? 'List a free room' : 'Kostenlosen Raum bereitstellen'}</summary>
+  final roomCount = providers.fold<int>(
+    0,
+    (sum, p) => sum + (rooms[p['id']]?.length ?? 0),
+  );
+  final slotCount = windows.values.fold<int>(
+    0,
+    (sum, list) => sum + list.length,
+  );
+  final hero =
+      '''<header class="dashboard-hero">
+      <p class="dashboard-kicker">${en ? 'Partner portal' : 'Partnerportal'}</p>
+      <h1 class="break">${en ? 'Room provider portal' : 'Raumpartnerportal'}</h1>
+      <p class="dashboard-intro">${en ? '$roomCount rooms · $slotCount upcoming time slots' : '$roomCount Räume · $slotCount kommende Zeitfenster'}</p>
+    </header>''';
+  final status = feedback[result] == null
+      ? ''
+      : '<p class="notice" role="status">${feedback[result]}</p>';
+  final bookingCheck =
+      '''<section class="card stack">
+      <h2>${en ? 'Check a booking' : 'Buchung prüfen'}</h2>
+      <form method="get" class="inline-form">
+        <label>${en ? 'Booking reference' : 'Buchungsnummer'}<input name="number" maxlength="36" required autocomplete="off"></label>
+        <button>${en ? 'Check booking' : 'Buchung prüfen'}</button>
+      </form>
+      ${number == null || booking != null ? '' : '<p class="notice" role="status">${en ? 'No booking with that reference was found for your organization.' : 'Für deinen Partnerzugang wurde keine Buchung mit dieser Nummer gefunden.'}</p>'}
+      ${booking == null ? '' : '''<article class="card room-card">
+        <h3>${escape(booking['roomName'] as String)}</h3>
+        <p><span class="badge">${escape(booking['status'] as String)}</span> ${escape(booking['attendees'].toString())} ${en ? 'people' : 'Personen'}</p>
+        <p>${escape(booking['startLocal'] as String)} ${en ? 'to' : 'bis'} ${escape(booking['endLocal'] as String)}</p>
+        <p class="muted break">${en ? 'Booking reference' : 'Buchungsnummer'} ${escape(booking['number'] as String)}</p>
+      </article>'''}
+    </section>''';
+  final providerSections = providers.map((provider) {
+    final providerId = provider['id'] as String;
+    final providerRooms = rooms[providerId] ?? [];
+    final roomCards = providerRooms.isEmpty
+        ? '<p class="muted">${en ? 'No active rooms.' : 'Keine aktiven Räume.'}</p>'
+        : providerRooms.map((room) {
+            final roomId = room['id'] as String;
+            final slots = windows[roomId] ?? [];
+            final slotList = slots.isEmpty
+                ? '<p class="muted">${en ? 'This room has no upcoming time slots.' : 'Für diesen Raum sind keine kommenden Zeitfenster freigegeben.'}</p>'
+                : '<ul class="slot-list">${slots.map((slot) => '<li>${escape(slot['startLocal'] as String)} ${en ? 'to' : 'bis'} ${escape(slot['endLocal'] as String)}</li>').join()}</ul>';
+            return '''<article class="card room-card" id="room-${escape(roomId)}">
+            <h3>${escape(room['name'] as String)}</h3>
+            <p class="muted">${en ? 'Available time slots (Europe/Berlin)' : 'Freigegebene Zeitfenster (Europe/Berlin)'}</p>
+            $slotList
+            <details class="manage">
+              <summary>${en ? 'Manage room' : 'Raum verwalten'}</summary>
+              <form method="post" action="/provider/rooms/rename" class="stack">
+                <input type="hidden" name="id" value="${escape(roomId)}">
+                <label>${en ? 'Room name' : 'Raumname'}<input name="name" value="${escape(room['name'] as String)}" minlength="2" maxlength="100" required></label>
+                <button class="secondary">${en ? 'Save room name' : 'Raumname speichern'}</button>
+              </form>
+              <form method="post" action="/provider/rooms/availability" class="stack">
+                <input type="hidden" name="roomId" value="${escape(roomId)}">
+                <div class="datetime-pair">
+                  <label>${en ? 'Start' : 'Beginn'}<input type="datetime-local" name="start" step="900" required></label>
+                  <label>${en ? 'End' : 'Ende'}<input type="datetime-local" name="end" step="900" required></label>
+                </div>
+                <p class="muted hint">${dateTimeHelp(en)} ${en ? 'A time slot lasts between 15 minutes and 24 hours.' : 'Ein Zeitfenster dauert mindestens 15 Minuten und höchstens 24 Stunden.'}</p>
+                <button>${en ? 'Publish time slot' : 'Zeitfenster freigeben'}</button>
+              </form>
+              <form method="post" action="/provider/rooms/deactivate">
+                <input type="hidden" name="roomId" value="${escape(roomId)}">
+                <button class="danger">${en ? 'Disable new bookings for this room' : 'Neue Buchungen für diesen Raum deaktivieren'}</button>
+              </form>
+            </details>
+          </article>''';
+          }).join();
+    return '''<section class="card stack provider-section">
+      <div class="section-head"><h2>${escape(provider['name'] as String)}</h2></div>
+      <details class="create">
+        <summary>${en ? 'List a free room' : 'Kostenlosen Raum bereitstellen'}</summary>
         <form method="post" action="/provider/rooms/create" class="stack">
-          <input type="hidden" name="providerId" value="${escape(provider['id'] as String)}">
+          <input type="hidden" name="providerId" value="${escape(providerId)}">
           <label>${en ? 'Room name' : 'Raumname'}<input name="name" minlength="2" maxlength="100" required></label>
           <label>${en ? 'Public location with postcode' : 'Öffentlicher Standort mit Postleitzahl'}<input name="location" minlength="3" maxlength="250" required></label>
           <label>${en ? 'Access instructions' : 'Zugang vor Ort'}<textarea name="access" minlength="5" maxlength="1000" required></textarea></label>
-          <label>${en ? 'Capacity' : 'Kapazität'}<input type="number" name="capacity" min="1" max="100" required></label>
-          <label><span><input name="free" type="checkbox" required> ${en ? 'Booking and use are completely free.' : 'Reservierung und Nutzung sind vollständig kostenlos.'}</span></label>
-          <label><span><input name="openAccess" type="checkbox" required> ${en ? 'This room has no additional age, supervision or approval requirements.' : 'Für diesen Raum gelten keine zusätzlichen Alters-, Aufsichts- oder Genehmigungsanforderungen.'}</span></label>
+          <label>${en ? 'Capacity' : 'Kapazität'}<input type="number" name="capacity" min="1" max="100" inputmode="numeric" required></label>
+          <label class="check"><input name="free" type="checkbox" required> <span>${en ? 'Booking and use are completely free.' : 'Reservierung und Nutzung sind vollständig kostenlos.'}</span></label>
+          <label class="check"><input name="openAccess" type="checkbox" required> <span>${en ? 'This room has no additional age, supervision or approval requirements.' : 'Für diesen Raum gelten keine zusätzlichen Alters-, Aufsichts- oder Genehmigungsanforderungen.'}</span></label>
           <button>${en ? 'Create room' : 'Raum erstellen'}</button>
         </form>
       </details>
-      ${(rooms[provider['id']] ?? []).isEmpty ? '<p>${en ? 'No active rooms.' : 'Keine aktiven Räume.'}</p>' : ''}
-      ${(rooms[provider['id']] ?? []).map((room) => '''<article class="stack" id="room-${escape(room['id'] as String)}"><h3>${escape(room['name'] as String)}</h3>
-        ${(windows[room['id']] ?? []).isEmpty ? '<p>${en ? 'This room has no upcoming time slots.' : 'Für diesen Raum sind keine kommenden Zeitfenster freigegeben.'}</p>' : '''<p><strong>${en ? 'Available time slots (Europe/Berlin)' : 'Freigegebene Zeitfenster (Europe/Berlin)'}</strong></p><ul>${(windows[room['id']] ?? []).map((slot) => '<li>${escape(slot['startLocal'] as String)} ${en ? 'to' : 'bis'} ${escape(slot['endLocal'] as String)}</li>').join()}</ul>'''}
-        <details><summary>${en ? 'Manage room' : 'Raum verwalten'}</summary>
-          <form method="post" action="/provider/rooms/rename" class="stack"><input type="hidden" name="id" value="${escape(room['id'] as String)}">
-            <label>${en ? 'Room name' : 'Raumname'}<input name="name" value="${escape(room['name'] as String)}" minlength="2" maxlength="100" required></label><button>${en ? 'Save room name' : 'Raumname speichern'}</button></form>
-          <form method="post" action="/provider/rooms/availability" class="stack"><input type="hidden" name="roomId" value="${escape(room['id'] as String)}">
-            <label>${en ? 'Start (Europe/Berlin)' : 'Beginn (Europe/Berlin)'}<input type="datetime-local" name="start" required></label>
-            <label>${en ? 'End (Europe/Berlin)' : 'Ende (Europe/Berlin)'}<input type="datetime-local" name="end" required></label>
-            <p class="muted">${en ? 'A time slot must last between 15 minutes and 24 hours.' : 'Ein Zeitfenster muss mindestens 15 Minuten und höchstens 24 Stunden dauern.'}</p>
-            <button>${en ? 'Publish time slot' : 'Zeitfenster freigeben'}</button>
-          </form>
-          <form method="post" action="/provider/rooms/deactivate"><input type="hidden" name="roomId" value="${escape(room['id'] as String)}"><button class="secondary">${en ? 'Disable new bookings for this room' : 'Neue Buchungen für diesen Raum deaktivieren'}</button></form>
-        </details>
-      </article>''').join()}
-    </section>''').join()}
+      <div class="room-grid">$roomCards</div>
+    </section>''';
+  }).join();
+  return '''<div class="stack provider-portal">
+    $hero
+    $status
+    $bookingCheck
+    $providerSections
   </div>''';
 }
 
-String groupFields(bool en, [Map<String, dynamic>? group]) => '''
+String groupFields(bool en, [Map<String, dynamic>? group]) =>
+    '''
   <label>${en ? 'Name' : 'Name'}<input name="name" value="${escape(group?['name'] as String? ?? '')}" minlength="3" maxlength="80" required></label>
   <label>${en ? 'Subject' : 'Unterrichtsfach'}<input name="subject" value="${escape(group?['subject'] as String? ?? '')}" minlength="2" maxlength="60" required></label>
   <label>${en ? 'Description' : 'Beschreibung'}<textarea name="description" minlength="10" maxlength="1000" required>${escape(group?['description'] as String? ?? '')}</textarea></label>
   <label>${en ? 'Capacity' : 'Teilnehmerlimit'}<input type="number" name="capacity" value="${group?['capacity'] ?? 10}" min="2" max="50" required></label>
 ''';
 
-String groupsPage(List<Map<String, dynamic>> groups, String query, bool en, {String? result}) {
+String groupsPage(
+  List<Map<String, dynamic>> groups,
+  String query,
+  bool en, {
+  String? result,
+}) {
   final messages = <String, String>{
-    'invalid': en ? 'Check the study group details.' : 'Prüfe die Angaben zur Lerngruppe.',
+    'invalid': en
+        ? 'Check the study group details.'
+        : 'Prüfe die Angaben zur Lerngruppe.',
     'created': en ? 'Study group created.' : 'Lerngruppe erstellt.',
     'deleted': en ? 'Study group deleted.' : 'Lerngruppe gelöscht.',
-    'join': en ? 'You joined the study group.' : 'Du bist der Lerngruppe beigetreten.',
-    'leave': en ? 'You left the study group.' : 'Du hast die Lerngruppe verlassen.',
+    'join': en
+        ? 'You joined the study group.'
+        : 'Du bist der Lerngruppe beigetreten.',
+    'leave': en
+        ? 'You left the study group.'
+        : 'Du hast die Lerngruppe verlassen.',
     'full': en ? 'This study group is full.' : 'Diese Lerngruppe ist voll.',
-    'missing': en ? 'This study group is unavailable.' : 'Die Lerngruppe ist nicht verfügbar.',
-    'edited': en ? 'Study group updated.' : 'Die Lerngruppe wurde aktualisiert.',
-    'capacity': en ? 'Capacity cannot be lower than the current membership.' : 'Das Limit muss die vorhandenen Mitglieder einschließen.',
-    'owner': en ? 'Group owners can delete their own group.' : 'Gruppeninhaber können ihre eigene Gruppe löschen.',
+    'missing': en
+        ? 'This study group is unavailable.'
+        : 'Die Lerngruppe ist nicht verfügbar.',
+    'edited': en
+        ? 'Study group updated.'
+        : 'Die Lerngruppe wurde aktualisiert.',
+    'capacity': en
+        ? 'Capacity cannot be lower than the current membership.'
+        : 'Das Limit muss die vorhandenen Mitglieder einschließen.',
+    'owner': en
+        ? 'Group owners can delete their own group.'
+        : 'Gruppeninhaber können ihre eigene Gruppe löschen.',
   };
   return '''
 <div class="stack"><h1>${en ? 'Study groups' : 'Lerngruppen'}</h1>
@@ -633,14 +844,16 @@ String groupsPage(List<Map<String, dynamic>> groups, String query, bool en, {Str
     <p>${escape(group['subject'] as String)} · ${group['members']}/${group['capacity']} ${en ? 'places' : 'Plätze'}</p>
     <p>${escape(group['description'] as String)}</p>
     ${group['owner'] != null ? groupChatLink(group['id'] as String, en) : ''}
-    ${group['owner'] == true ? '''<details><summary>${en ? 'Manage group' : 'Gruppe verwalten'}</summary>
+    ${group['owner'] == true
+      ? '''<details><summary>${en ? 'Manage group' : 'Gruppe verwalten'}</summary>
       <form method="post" action="/dashboard/groups/edit" class="stack">
         <input type="hidden" name="id" value="${group['id']}">${groupFields(en, group)}<button>${en ? 'Save changes' : 'Änderungen speichern'}</button>
       </form>
       <details><summary>${en ? 'Delete group' : 'Gruppe löschen'}</summary><form method="post" action="/dashboard/groups/delete">
         <input type="hidden" name="id" value="${group['id']}"><button class="secondary">${en ? 'Permanently delete group' : 'Gruppe dauerhaft löschen'}</button>
       </form></details>
-    </details>''' : group['owner'] == null && (group['members'] as int) >= (group['capacity'] as int)
+    </details>'''
+      : group['owner'] == null && (group['members'] as int) >= (group['capacity'] as int)
       ? '<p>${en ? 'This study group is full.' : 'Diese Lerngruppe ist voll.'}</p>'
       : '''<form method="post" action="/dashboard/groups/membership">
       <input type="hidden" name="id" value="${group['id']}">
@@ -651,14 +864,24 @@ String groupsPage(List<Map<String, dynamic>> groups, String query, bool en, {Str
 </div>''';
 }
 
-String groupChatLink(String id, bool en) => '<div><a class="button secondary" href="/dashboard/groups/chat?id=${escape(id)}">'
-  '${en ? 'Open group chat' : 'Gruppenchat öffnen'}</a></div>';
+String groupChatLink(String id, bool en) =>
+    '<div><a class="button secondary" href="/dashboard/groups/chat?id=${escape(id)}">'
+    '${en ? 'Open group chat' : 'Gruppenchat öffnen'}</a></div>';
 
-String groupChatPage(String id, String groupName, String? schoolId,
-    List<Map<String, dynamic>> messages, String? nextBefore, bool en,
-    {required bool older, required bool invalid}) {
+String groupChatPage(
+  String id,
+  String groupName,
+  String? schoolId,
+  List<Map<String, dynamic>> messages,
+  String? nextBefore,
+  bool en, {
+  required bool older,
+  required bool invalid,
+}) {
   final path = '/dashboard/groups/chat?id=${escape(id)}';
-  final back = schoolId == null ? '/dashboard/groups' : '/dashboard/schools/${escape(schoolId)}';
+  final back = schoolId == null
+      ? '/dashboard/groups'
+      : '/dashboard/schools/${escape(schoolId)}';
   final items = messages.reversed.map((message) {
     final author = message['author'] as Map<String, Object?>;
     final createdAt = (message['createdAt'] as DateTime).toUtc();
@@ -666,8 +889,8 @@ String groupChatPage(String id, String groupName, String? schoolId,
     final date = iso.substring(0, 10);
     final time = iso.substring(11, 16);
     return '<li class="card stack"><strong>${escape(author['name'] as String)}</strong>'
-      '<time class="muted" datetime="$iso">$date $time UTC</time>'
-      '<p class="group-chat-text">${escape(message['text'] as String)}</p></li>';
+        '<time class="muted" datetime="$iso">$date $time UTC</time>'
+        '<p class="group-chat-text">${escape(message['text'] as String)}</p></li>';
   }).join();
   return '''
   <div class="stack narrow">
@@ -688,17 +911,22 @@ String groupChatPage(String id, String groupName, String? schoolId,
   </div>''';
 }
 
-String roomsPage(List<Map<String, dynamic>> rooms,
-    Map<String, List<Map<String, dynamic>>> windows,
-    Map<String, List<Map<String, dynamic>>> bookingOptions, String query, bool en,
-    {String? result}) => '''
+String roomsPage(
+  List<Map<String, dynamic>> rooms,
+  Map<String, List<Map<String, dynamic>>> windows,
+  Map<String, List<Map<String, dynamic>>> bookingOptions,
+  String query,
+  bool en, {
+  String? result,
+}) =>
+    '''
 <div class="stack"><h1>${en ? 'Study rooms' : 'Lernräume'}</h1>
   ${result == null ? '' : '<p role="status">${escape(bookingMessage(result, en))}</p>'}
   <form method="get" class="cluster"><label>${en ? 'Room, location or postcode' : 'Raum, Ort oder Postleitzahl'}<input name="q" value="${escape(query)}" maxlength="80"></label><button>${en ? 'Search' : 'Suchen'}</button></form>
   ${rooms.isEmpty ? '<p>${en ? 'No study rooms match this search.' : 'Für diese Suche sind derzeit keine Lernräume veröffentlicht.'}</p>' : ''}
   <div class="grid">${rooms.map((room) {
-    final slots = windows[room['id']] ?? [];
-    return '''<article class="card stack break"><h2>${escape(room['name'] as String)}</h2>
+      final slots = windows[room['id']] ?? [];
+      return '''<article class="card stack break"><h2>${escape(room['name'] as String)}</h2>
       <p>${escape(room['providerName'] as String)} · ${escape(room['location'] as String)}</p>
       <p>${en ? 'Free · up to' : 'Kostenlos · bis zu'} ${room['capacity']} ${en ? 'people' : 'Personen'}</p>
       <p><strong>${en ? 'Access' : 'Zugang'}</strong> ${escape(room['access'] as String)}</p>
@@ -718,20 +946,41 @@ String roomsPage(List<Map<String, dynamic>> rooms,
           </form>
         </details>'''}
     </article>''';
-  }).join()}</div>
+    }).join()}</div>
 </div>''';
 
 String bookingMessage(String result, bool en) => switch (result) {
   'created' => en ? 'Booking confirmed.' : 'Reservierung bestätigt.',
   'cancelled' => en ? 'Booking cancelled.' : 'Reservierung storniert.',
-  'room_unavailable' => en ? 'The room is unavailable at this time or for this group size.' : 'Der Raum ist für diese Zeit oder Gruppengröße nicht verfügbar.',
-  'booking_limit' => en ? 'You can have up to three upcoming bookings at a time.' : 'Du kannst bis zu drei künftige Reservierungen gleichzeitig haben.',
-  'outside_booking_window' => en ? 'The booking must be within the next 60 days.' : 'Der Termin muss in den nächsten 60 Tagen liegen.',
-  'booking_not_cancellable' => en ? 'This booking can no longer be cancelled.' : 'Dieser Termin kann nicht mehr storniert werden.',
-  _ => en ? 'The request could not be completed.' : 'Die Anfrage konnte nicht abgeschlossen werden.',
+  'room_unavailable' =>
+    en
+        ? 'The room is unavailable at this time or for this group size.'
+        : 'Der Raum ist für diese Zeit oder Gruppengröße nicht verfügbar.',
+  'booking_limit' =>
+    en
+        ? 'You can have up to three upcoming bookings at a time.'
+        : 'Du kannst bis zu drei künftige Reservierungen gleichzeitig haben.',
+  'outside_booking_window' =>
+    en
+        ? 'The booking must be within the next 60 days.'
+        : 'Der Termin muss in den nächsten 60 Tagen liegen.',
+  'booking_not_cancellable' =>
+    en
+        ? 'This booking can no longer be cancelled.'
+        : 'Dieser Termin kann nicht mehr storniert werden.',
+  _ =>
+    en
+        ? 'The request could not be completed.'
+        : 'Die Anfrage konnte nicht abgeschlossen werden.',
 };
 
-String bookingsPage(List<Map<String, dynamic>> bookings, bool calendar, bool en, {String? result}) => '''
+String bookingsPage(
+  List<Map<String, dynamic>> bookings,
+  bool calendar,
+  bool en, {
+  String? result,
+}) =>
+    '''
 <div class="stack"><h1>${calendar ? (en ? 'Calendar' : 'Kalender') : (en ? 'My bookings' : 'Meine Buchungen')}</h1>
   ${result == null ? '' : '<p role="status">${escape(bookingMessage(result, en))}</p>'}
   ${calendar ? '<a class="button secondary" href="/api/calendar">${en ? 'Export ICS' : 'ICS exportieren'}</a>' : ''}
@@ -749,7 +998,8 @@ String bookingsPage(List<Map<String, dynamic>> bookings, bool calendar, bool en,
   </article>''').join()}
 </div>''';
 
-String partnerProfileForm(Map<String, dynamic>? profile) => '''
+String partnerProfileForm(Map<String, dynamic>? profile) =>
+    '''
 <form method="post" action="/admin/partners/manage" class="stack">
   <input type="hidden" name="id" value="${escape(profile?['id'] as String? ?? '')}">
   <label>Partnername<input name="name" value="${escape(profile?['name'] as String? ?? '')}" minlength="2" maxlength="100" required></label>
@@ -760,10 +1010,18 @@ String partnerProfileForm(Map<String, dynamic>? profile) => '''
   <button name="intent" value="save">${profile == null ? 'Partnerprofil anlegen' : 'Partnerprofil speichern'}</button>
 </form>''';
 
-String adminPartnerProfilesPage(List<Map<String, dynamic>> profiles, String? result) => '''
+String adminPartnerProfilesPage(
+  List<Map<String, dynamic>> profiles,
+  String? result,
+) =>
+    '''
 <div class="stack narrow"><div class="cluster"><a href="/admin">Zur Verwaltung</a><a href="/partners">Öffentliche Partnerseite</a></div>
   <h1>Partnerprofile</h1>
-  ${result == null ? '' : '<p role="status">${escape(switch (result) { 'saved' => 'Änderung gespeichert.', 'invalid' => 'Prüfe Name, Beschreibung, Reihenfolge und den HTTPS-Link.', _ => 'Dieses Partnerprofil ist nicht verfügbar.' })}</p>'}
+  ${result == null ? '' : '<p role="status">${escape(switch (result) {
+            'saved' => 'Änderung gespeichert.',
+            'invalid' => 'Prüfe Name, Beschreibung, Reihenfolge und den HTTPS-Link.',
+            _ => 'Dieses Partnerprofil ist nicht verfügbar.',
+          })}</p>'}
   <section class="card stack"><h2>Partner hinzufügen</h2>${partnerProfileForm(null)}</section>
   ${profiles.map((profile) => '''<article class="card stack break"><h2>${escape(profile['name'] as String)}</h2>
     <p>${profile['published'] == true ? 'Veröffentlicht' : 'Entwurf'}${profile['hasLogo'] == true ? ' · Logo hinterlegt' : ''} · Reihenfolge ${profile['sortOrder']}</p>
