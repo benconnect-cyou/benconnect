@@ -321,3 +321,11 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Unter Einstellungen lässt sich das Konto nach Passwortbestätigung anonymisieren (`/dashboard/settings/anonymize`). Name und E-Mail werden ersetzt, Anmeldung, Sitzungen und Gruppen-, Klassenhomepage- und Schulmitgliedschaften werden entfernt. Von der Person verfasste Inhalte bleiben als „Gelöschtes Konto“ erhalten.
 - Blockiert, solange die Person Klassenleitung ist oder die letzte Verwaltung einer Schule oder des Systems ist.
 - Geprüft: Die SQL-Anweisungen laufen in einer isolierten Testdatenbank (Schema-Kopie, Testdaten) mit dem erwarteten Ergebnis. Nicht geprüft: der vollständige Ablauf im Browser und auf der Produktion.
+
+### Klassenhomepage: Vorlagen und Link-/API-Karten · 17. Dezember 2026
+
+- Die Homepage-Verwaltung bietet drei Vorlagen: Pinnwand, Raster und Liste. Neue Kartentypen sind Linkkarte und API-Schnittstelle (Methode, Adresse, Beschreibung) zusätzlich zu Textkarten.
+- Adressen müssen https sein und dürfen keine Zugangsdaten enthalten. Die Prüfung läuft auf dem Server (`normalizeClassroomLayout`); der Editor prüft zusätzlich.
+- Das gespeicherte Format ist `{template, cards}`. Ältere Listen werden beim Lesen weiter angezeigt; das Speichern schreibt das neue Format. Es ist keine Datenbankmigration nötig.
+- Das Formularlimit für den Board-Endpunkt wurde auf 256 KB angehoben, weil 20 Karten mit Text die bisherigen 16 KB überschreiten.
+- Geprüft: `dart test` mit 8 Tests (Prüfregeln, Seitenausgabe mit escaped Inhalten), `dart analyze` ohne Befunde, JavaScript-Syntax per `node --check`. Nicht geprüft: Bedienung im Browser und der Ablauf gegen die Datenbank.

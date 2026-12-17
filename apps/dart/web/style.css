@@ -355,3 +355,26 @@ button.danger { background: var(--danger); color: #fff; box-shadow: none; }
 .check { display: flex; gap: .6rem; align-items: flex-start; }
 .check input { margin-top: .3rem; }
 input[type="datetime-local"], input[type="date"], input[type="time"] { color-scheme: light dark; min-height: 44px; font: inherit; }
+
+/* Klassenhomepage: Vorlagen (Pinnwand, Raster, Liste) */
+.board-grid { display: grid; gap: 1.25rem; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin: 1rem 0; }
+.board-grid[data-template="pinnwand"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); align-items: start; }
+.board-grid[data-template="raster"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); align-items: stretch; }
+.board-grid[data-template="raster"] > * { height: 100%; }
+.board-grid[data-template="liste"] { grid-template-columns: minmax(0, 46rem); justify-content: center; gap: 1rem; }
+.template-picker { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); border: 0; padding: 0; margin: 0; }
+.template-picker legend { font-weight: 700; margin-bottom: .5rem; }
+.template-option { display: grid; gap: .15rem; padding: .75rem .9rem; border: 2px solid var(--line, #d5dbe7); border-radius: 1rem; cursor: pointer; }
+.template-option input { justify-self: start; }
+.template-option span { font-size: .9rem; opacity: .8; }
+.template-option:has(input:checked) { border-color: var(--accent); }
+.board-add-row { gap: .5rem; flex-wrap: wrap; }
+.board-editor-card { border: 2px solid var(--line, #d5dbe7); border-radius: 1rem; padding: 1rem; cursor: grab; }
+.board-editor-card .badge { justify-self: start; font-size: .8rem; font-weight: 700; }
+.board-editor-card button { min-height: 44px; }
+.api-method { font-size: .78rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); }
+.api-endpoint { display: block; padding: .6rem .75rem; border-radius: .6rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+@media (max-width: 640px) {
+  .board-grid { gap: 1rem; }
+  .template-picker { grid-template-columns: 1fr; }
+}

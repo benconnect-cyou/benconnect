@@ -45,7 +45,10 @@ bool allowAuthAttempt(
   return true;
 }
 
-Future<Map<String, String>> formFields(HttpRequest request) async {
+Future<Map<String, String>> formFields(
+  HttpRequest request, {
+  int maxBytes = 16 * 1024,
+}) async {
   if (request.headers.contentType?.mimeType !=
       'application/x-www-form-urlencoded') {
     throw const FormatException('Unsupported form encoding');
@@ -53,7 +56,7 @@ Future<Map<String, String>> formFields(HttpRequest request) async {
   final body = BytesBuilder(copy: false);
   await for (final chunk in request) {
     body.add(chunk);
-    if (body.length > 16 * 1024) throw const HttpException('Form too large');
+    if (body.length > maxBytes) throw const HttpException('Form too large');
   }
   return Uri.splitQueryString(utf8.decode(body.takeBytes()));
 }
@@ -1250,7 +1253,13 @@ Future<void> main(List<String> args) async {
           } else {
             Map<String, String> fields;
             try {
-              fields = await formFields(request);
+              // Die Homepage-Vorlage kann bis zu 20 Karten mit Text enthalten.
+              fields = await formFields(
+                request,
+                maxBytes: path == '/dashboard/classrooms/board'
+                    ? 256 * 1024
+                    : 16 * 1024,
+              );
             } on FormatException {
               response.statusCode = HttpStatus.badRequest;
               await response.close();

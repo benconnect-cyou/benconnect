@@ -79,6 +79,105 @@ String _classroomUuid() {
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
+const classroomTemplates = {'pinnwand', 'liste', 'raster'};
+const classroomCardTypes = {
+  'welcome',
+  'announcements',
+  'assignments',
+  'note',
+  'link',
+  'api',
+};
+const classroomModuleTypes = {'welcome', 'announcements', 'assignments'};
+const classroomApiMethods = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
+const classroomMaxCards = 20;
+const classroomMaxLayoutLength = 60000;
+
+/// Nur https-Adressen ohne Zugangsdaten sind als Link- oder API-Karte erlaubt.
+Uri? classroomHttpsUri(String value) {
+  if (value.isEmpty || value.length > 500) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return null;
+  }
+  return uri;
+}
+
+/// Prüft eine Pinnwand-Konfiguration aus dem Editor. Akzeptiert das aktuelle
+/// Format `{template, cards}` und das ältere Listenformat. Gibt null zurück,
+/// wenn etwas ungültig ist.
+Map<String, dynamic>? normalizeClassroomLayout(Object? decoded) {
+  var template = 'pinnwand';
+  List<dynamic> cards;
+  if (decoded is List) {
+    cards = decoded;
+  } else if (decoded is Map && decoded['cards'] is List) {
+    final requested = decoded['template'];
+    if (requested is! String || !classroomTemplates.contains(requested)) {
+      return null;
+    }
+    template = requested;
+    cards = decoded['cards'] as List<dynamic>;
+  } else {
+    return null;
+  }
+  if (cards.length > classroomMaxCards) return null;
+
+  final normalized = <Map<String, dynamic>>[];
+  final usedModules = <String>{};
+  for (final item in cards) {
+    if (item is! Map || item['visible'] is! bool) return null;
+    final type = item['type'];
+    if (type is! String || !classroomCardTypes.contains(type)) return null;
+    if (classroomModuleTypes.contains(type)) {
+      if (!usedModules.add(type)) return null;
+      normalized.add({'type': type, 'visible': item['visible']});
+      continue;
+    }
+    final title = (item['title'] ?? '').toString().trim();
+    final body = (item['body'] ?? '').toString().trim();
+    if (title.isEmpty || title.length > 100 || body.length > 2000) return null;
+    final card = <String, dynamic>{
+      'type': type,
+      'visible': item['visible'],
+      'title': title,
+      'body': body,
+    };
+    if (type == 'link' || type == 'api') {
+      final uri = classroomHttpsUri((item['url'] ?? '').toString().trim());
+      if (uri == null) return null;
+      card['url'] = uri.toString();
+    }
+    if (type == 'api') {
+      final method = (item['method'] ?? 'GET').toString().toUpperCase();
+      if (!classroomApiMethods.contains(method)) return null;
+      card['method'] = method;
+    }
+    normalized.add(card);
+  }
+  return {'template': template, 'cards': normalized};
+}
+
+/// Liest die gespeicherte Konfiguration; fällt bei Altdaten auf die
+/// Standardvorlage zurück, damit Seiten nie fehlschlagen.
+Map<String, dynamic> parseStoredClassroomLayout(String stored) {
+  try {
+    final normalized = normalizeClassroomLayout(jsonDecode(stored));
+    if (normalized != null) return normalized;
+  } catch (_) {}
+  return {
+    'template': 'pinnwand',
+    'cards': [
+      {'type': 'welcome', 'visible': true},
+      {'type': 'announcements', 'visible': true},
+      {'type': 'assignments', 'visible': true},
+    ],
+  };
+}
+
 extension ClassroomData on DataStore {
   Future<String> createClassroomAuthCode(
     String slug,
@@ -370,39 +469,17 @@ extension ClassroomData on DataStore {
     String classroomId,
     String layout,
   ) async {
-    if (classroomId.length > 128 || layout.length > 20000) return 'invalid';
-    List<dynamic> cards;
+    if (classroomId.length > 128 || layout.length > classroomMaxLayoutLength) {
+      return 'invalid';
+    }
+    Object? decoded;
     try {
-      cards = jsonDecode(layout) as List<dynamic>;
+      decoded = jsonDecode(layout);
     } catch (_) {
       return 'invalid';
     }
-    if (cards.length > 20) return 'invalid';
-    final normalized = <Map<String, dynamic>>[];
-    final usedModules = <String>{};
-    for (final item in cards) {
-      if (item is! Map || item['visible'] is! bool) return 'invalid';
-      final type = item['type'];
-      if (type is! String ||
-          !{'welcome', 'announcements', 'assignments', 'note'}.contains(type)) {
-        return 'invalid';
-      }
-      if (type != 'note' && !usedModules.add(type)) return 'invalid';
-      if (type == 'note') {
-        final title = (item['title'] ?? '').toString().trim();
-        final body = (item['body'] ?? '').toString().trim();
-        if (title.isEmpty || title.length > 100 || body.length > 2000)
-          return 'invalid';
-        normalized.add({
-          'type': type,
-          'visible': item['visible'],
-          'title': title,
-          'body': body,
-        });
-      } else {
-        normalized.add({'type': type, 'visible': item['visible']});
-      }
-    }
+    final normalized = normalizeClassroomLayout(decoded);
+    if (normalized == null) return 'invalid';
     final changed = await rows(
       '''
       UPDATE "Classroom" c SET "homeLayout" = @layout, "updatedAt" = now()
@@ -1135,12 +1212,22 @@ String classroomManagePage(
             ? 'Die Lehrkraft ist in dieser Schule nicht freigeschaltet.'
             : 'Änderung nicht möglich.'}</p>'}
     <section class="card stack"><h2>Homepage gestalten</h2>
-      <p>Wie auf einer Pinnwand: Karten ziehen, Module ein- oder ausschalten und eigene Textkarten ergänzen.</p>
-      <form method="post" action="/dashboard/classrooms/board" id="classroom-board-editor" data-layout="${escape(classroom['homeLayout'] as String)}">
+      <p>Wähle eine Vorlage, ordne die Karten und ergänze Textkarten, Links oder API-Schnittstellen.</p>
+      <form method="post" action="/dashboard/classrooms/board" id="classroom-board-editor" data-layout="${escape(jsonEncode(parseStoredClassroomLayout(classroom['homeLayout'] as String)))}">
         <input type="hidden" name="classroomId" value="$id"><input type="hidden" name="layout" id="classroom-board-layout">
-        <div id="classroom-board-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;margin:1rem 0"></div>
-        <button type="button" id="classroom-board-add">Textkarte hinzufügen</button>
-        <button type="submit">Pinnwand speichern</button>
+        <fieldset class="template-picker"><legend>Vorlage</legend>
+          <label class="template-option"><input type="radio" name="template" value="pinnwand"> <strong>Pinnwand</strong><span>Karten in Spalten, wie auf einer Pinnwand</span></label>
+          <label class="template-option"><input type="radio" name="template" value="raster"> <strong>Raster</strong><span>Gleich große Kacheln in einem Raster</span></label>
+          <label class="template-option"><input type="radio" name="template" value="liste"> <strong>Liste</strong><span>Karten untereinander, gut lesbar auf dem Handy</span></label>
+        </fieldset>
+        <div id="classroom-board-cards" class="board-grid" data-template="pinnwand"></div>
+        <div class="cluster board-add-row">
+          <button type="button" class="board-add" data-type="note">+ Textkarte</button>
+          <button type="button" class="board-add" data-type="link">+ Linkkarte</button>
+          <button type="button" class="board-add" data-type="api">+ API-Schnittstelle</button>
+        </div>
+        <p class="hint">Links und API-Adressen müssen mit https:// beginnen.</p>
+        <button type="submit">Homepage speichern</button>
       </form><script src="/classroom-board.js" defer></script>
     </section>
     <section class="card stack"><h2>Nachrichten</h2>
@@ -1206,12 +1293,18 @@ String classroomPublicPage(
   final school = escape(classroom['schoolName'] as String);
   final status = classroom['status'] as String;
   final color = escape(classroom['accentColor'] as String);
-  final cards = (jsonDecode(classroom['homeLayout'] as String) as List<dynamic>)
+  final layout = parseStoredClassroomLayout(classroom['homeLayout'] as String);
+  final template = escape(layout['template'] as String);
+  final cards = (layout['cards'] as List<dynamic>)
       .whereType<Map<String, dynamic>>()
       .where((card) => card['visible'] == true);
   final board = cards
       .map(
         (card) => switch (card['type']) {
+          'link' =>
+            '<article class="card stack"><h2><a href="${escape(card['url'] as String)}" target="_blank" rel="noopener noreferrer nofollow">${escape(card['title'] as String)}</a></h2>${(card['body'] as String).isEmpty ? '' : '<p>${escape(card['body'] as String)}</p>'}<p class="card-url">${escape(card['url'] as String)}</p></article>',
+          'api' =>
+            '<article class="card stack api-card"><p class="api-method">${escape(card['method'] as String)}</p><h2>${escape(card['title'] as String)}</h2>${(card['body'] as String).isEmpty ? '' : '<p>${escape(card['body'] as String)}</p>'}<code class="api-endpoint">${escape(card['method'] as String)} ${escape(card['url'] as String)}</code><p><a href="${escape(card['url'] as String)}" target="_blank" rel="noopener noreferrer nofollow">Schnittstelle öffnen</a></p></article>',
           'welcome' =>
             '<article class="card stack"><h2>Willkommen</h2><p>${escape(classroom['welcomeText'] as String)}</p><p>${escape(classroom['description'] as String)}</p></article>',
           'announcements' =>
@@ -1227,7 +1320,7 @@ String classroomPublicPage(
   final body = status == 'ACTIVE'
       ? switch (path) {
           '/' =>
-            '''<section class="classroom-hero"><p class="classroom-kicker">$school</p><h1>$name</h1></section><div class="classroom-board">$board</div>''',
+            '''<section class="classroom-hero"><p class="classroom-kicker">$school</p><h1>$name</h1></section><div class="classroom-board board-grid" data-template="$template">$board</div>''',
           '/nachrichten' =>
             '<h1>Nachrichten</h1>${announcements.isEmpty ? '<p>Keine veröffentlichten Nachrichten.</p>' : announcements.map((item) => '<article class="card stack"><h2>${escape(item['title'] as String)}</h2><p>${escape(item['body'] as String)}</p></article>').join()}',
           '/hausaufgaben' =>
@@ -1255,7 +1348,6 @@ String classroomPublicPage(
       .classroom-hero h1{font-size:clamp(2.1rem,5.5vw,3.4rem);font-weight:850;letter-spacing:-.035em;line-height:1.05;margin-top:.5rem}
       .classroom-kicker{display:inline-block;padding:.3rem .8rem;border-radius:999px;background:rgba(255,255,255,.18);font-size:.85rem;font-weight:650;letter-spacing:.02em}
       .classroom-page h1{font-weight:800;letter-spacing:-.03em;color:#0f172a}
-      .classroom-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:1.25rem;align-items:start}
       .classroom-board .card,.classroom-page article.card{position:relative;height:auto;overflow-wrap:anywhere;white-space:pre-wrap;border:0;border-radius:1rem;background:#fff;padding:1.25rem 1.35rem 1.4rem;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -8px rgba(15,23,42,.12);transition:transform .18s ease,box-shadow .18s ease}
       .classroom-board .card::before,.classroom-page article.card::before{content:"";position:absolute;left:1.35rem;right:1.35rem;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--accent)}
       .classroom-board .card:hover,.classroom-page article.card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 16px 32px -10px rgba(15,23,42,.18)}
@@ -1263,6 +1355,9 @@ String classroomPublicPage(
       .classroom-board .card p,.classroom-page article.card p{color:#334155}
       .classroom-page a{color:var(--accent);font-weight:600}
       .classroom-page p:empty{display:none}
+      .classroom-page .card-url{font-size:.85rem;color:#64748b;overflow-wrap:anywhere;white-space:normal}
+      .classroom-page .api-method{display:inline-block;align-self:flex-start;padding:.2rem .6rem;border-radius:.5rem;background:color-mix(in srgb,var(--accent) 12%,#fff);color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.04em}
+      .classroom-page .api-endpoint{display:block;padding:.6rem .75rem;border-radius:.6rem;background:#0f172a;color:#e2e8f0;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}
       @media (max-width:640px){.classroom-hero{border-radius:1rem}.classroom-board{gap:1rem}}
     </style></head>
     <body class="classroom-page"><a class="skip" href="#main">Zum Inhalt</a><header class="bar"><div class="wrap cluster">
