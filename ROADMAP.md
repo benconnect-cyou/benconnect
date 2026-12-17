@@ -315,3 +315,9 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Flutter-App `apps/app`: `flutter analyze` ohne Befunde, `flutter test` mit 8 bestandenen Tests, `flutter build web --release` erfolgreich. Android, iOS, macOS, Windows und Linux sind nicht gebaut.
 - Stand und offene Punkte: `docs/BENCONNECT-2.0-BESTANDSAUFNAHME.md`, Abschnitt 5.
 - Nicht umgesetzt: Kontolöschung, Eltern-Rolle, Untis, Zoom, Tutorenpunkte, Umfragen, Support-Tickets, Zwei-Faktor-Anmeldung. Diese brauchen fachliche oder rechtliche Entscheidungen.
+
+### Kontoanonymisierung · 17. Dezember 2026
+
+- Unter Einstellungen lässt sich das Konto nach Passwortbestätigung anonymisieren (`/dashboard/settings/anonymize`). Name und E-Mail werden ersetzt, Anmeldung, Sitzungen und Gruppen-, Klassenhomepage- und Schulmitgliedschaften werden entfernt. Von der Person verfasste Inhalte bleiben als „Gelöschtes Konto“ erhalten.
+- Blockiert, solange die Person Klassenleitung ist oder die letzte Verwaltung einer Schule oder des Systems ist.
+- Geprüft: Die SQL-Anweisungen laufen in einer isolierten Testdatenbank (Schema-Kopie, Testdaten) mit dem erwarteten Ergebnis. Nicht geprüft: der vollständige Ablauf im Browser und auf der Produktion.
