@@ -389,3 +389,12 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Rollback: die vorherigen Container `benconnect-dart-web-pre-buttons-20261218` und `benconnect-dart-booking-mail-pre-buttons-20261218` sind gestoppt erhalten.
 - Geprüft: `/health` 200 lokal; über die Domain `/`, `/style.css`, `/brand/logo.webp` (image/webp), `/api/v1/content` und `/robots.txt` 200; `/admin` und `/dashboard` 303; unbekannte Seite 404. `scripts/check-shared-host-isolation.sh` bestanden.
 - Nicht geprüft: die Schaltflächen der Verwaltungsseite im angemeldeten Zustand. Die Änderung ist mit `dart analyze` und `dart test` geprüft.
+
+### Raumpartner löschen in der Verwaltung · 18. Dezember 2026
+
+- Die Verwaltung kann einen Raumpartner löschen. Das Löschen steht in einem zugeklappten Bereich und braucht ein Bestätigungsfeld.
+- Der Server verweigert das Löschen, wenn der Raumpartner Buchungen hat, auch stornierte. Dann bleibt alles unverändert und die Verwaltung zeigt einen Hinweis. Ohne Buchungen werden Räume, Zeitfenster und Zugänge mit entfernt.
+- Geprüft: sieben Tests gegen eine frische, isolierte PostgreSQL-17-Datenbank auf Loopback mit allen Migrationen. Ohne Bestätigung, für Nicht-Admins, bei unbekannter oder ungültiger ID, bei Raumpartner ohne Räume, mit Räumen ohne Buchungen, mit bestätigter und mit stornierter Buchung. `dart analyze` ohne Befunde; die Unit-Tests bestanden.
+- Auf dem Server ausgerollt als Image `benconnect-rebuild-5:latest` (Commit `37f4d5c`). Keine Schemaänderung. Rollback-Container: `benconnect-dart-web-pre-delete-20261218` und `benconnect-dart-booking-mail-pre-delete-20261218`.
+- Geprüft auf dem Server: `/health` 200; öffentliche Seiten wie zuvor; `/admin` 303; Shared-Host-Prüfung bestanden.
+- Nicht geprüft: das Löschen auf der Live-Datenbank. Dafür gibt es dort keine Testdaten, und ein Versuch würde echte Daten verändern.
