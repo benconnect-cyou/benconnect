@@ -219,3 +219,9 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Die API stellt widerrufbare Bearer-Sitzungen für native Apps bereit. In der Datenbank liegt nur ein SHA-256-Digest des App-Tokens; Web-Sitzungen und ihre Origin-Prüfung bleiben getrennt. Ergänzt wurden JSON-Routen für Registrierung, Passwort-Reset, Profil und Sitzungen, Dashboard, Lerngruppen, Räume, Buchungen, Kalender, Schulen und Klassen, Raumpartner, Partnerprofile, Verwaltung einschließlich Logo-Upload sowie öffentliche Inhalte. Die Routen und Feldnamen sind in `docs/native-api.md` und `docs/native-openapi.yaml` dokumentiert.
 - Isolierte Tests mit synthetischen Konten bestätigten Token-Anmeldung und Widerruf, Admin-Sperre, Schul- und Raumpartnergrenzen, Profiländerung, E-Mail-Code-Registrierung, Passwort-Reset mit Widerruf alter Sitzungen, Partnerprofil und normalisierten Logo-Upload. Der bisherige Browser-Login blieb funktionsfähig. `dart analyze` und die OpenAPI-YAML-Prüfung bestanden.
 - Der Docker-Build des Dart-Webservers bestand. Nach dem Austausch des Live-Webcontainers meldete `/health` HTTP 200; öffentliche Inhalte unter `/api/v1/content` meldeten HTTP 200 und die Admin-Liste ohne Anmeldung HTTP 401. Der Live-Webcontainer verwendet das neu gebaute Image.
+
+### Sicherheitshinweis minimatch · 18. Dezember 2026
+
+- GitHub meldete für den Standard-Branch eine niedrige Schwachstelle in `minimatch` 11.0.6 bis 11.0.9 (GHSA-3924-r96c-gp9w), die über `@typescript-eslint/typescript-estree` nur in der Entwicklungsumgebung verwendet wird.
+- Behoben durch eine gezielte pnpm-Überschreibung `minimatch@^11.0.1` auf 11.0.10 in `package.json`. Die Lockdatei ändert nur die drei betroffenen Einträge.
+- Geprüft: `pnpm install --frozen-lockfile` bestanden, `pnpm audit` meldet 0 Befunde, Typecheck, Lint, Vitest (4 von 4) und der Produktionsbuild bestanden.
