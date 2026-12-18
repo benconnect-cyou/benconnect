@@ -376,3 +376,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Rollback: die früheren Container `benconnect-dart-web-pre-invite-20261218` und `benconnect-dart-booking-mail-pre-invite-20261218` sind gestoppt erhalten. Für einen Rückfall den neuen Container stoppen, den alten umbenennen und starten. Die zusätzlichen Tabellen können bestehen bleiben.
 - Geprüft: `scripts/check-shared-host-isolation.sh` vor und nach der Änderung bestanden; Health `/health` HTTP 200; über die Domain `/`, `/style.css`, `/brand/logo.webp` (image/webp), `/api/v1/content` und `/robots.txt` HTTP 200; geschützte Seiten ohne Anmeldung HTTP 303 bzw. 401; unbekannte Seite HTTP 404.
 - Nicht geprüft auf dem Server: Einladungen, Admin-Seite und Logo mit echten Konten. Dafür wurden keine Konten angelegt, weil die Anwendung mit echten Daten läuft.
+
+### Räume auf der Live-Datenbank gelöscht · 18. Dezember 2026
+
+- Auf Anweisung wurden alle fünf Räume der Live-Datenbank gelöscht, zusammen mit neun Buchungen (davon drei bestätigt) und ihren Zeitfenstern und Mailvorgängen. Die Löschung lief in einer Transaktion, die Zählwerte danach waren 0, 0 und 0.
+- Vorher wurde ein Dump unter `/root/backups/benconnect-before-delete-rooms-20261218.dump` erstellt; `pg_restore -l` zeigte die Tabellen.
+- Die Anwendung antwortet danach weiter. Die Raumpartner und Konten blieben unverändert.
+- Offen: Die betroffenen Buchungen waren echte Buchungen. Eine Benachrichtigung der betroffenen Personen ist nicht erfolgt.
