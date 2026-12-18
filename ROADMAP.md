@@ -382,3 +382,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Auf Anweisung wurden alle fünf Räume der Live-Datenbank gelöscht, zusammen mit neun Buchungen (davon drei bestätigt) und ihren Zeitfenstern und Mailvorgängen. Die Löschung lief in einer Transaktion, die Zählwerte danach waren 0, 0 und 0.
 - Vorher wurde ein Dump unter `/root/backups/benconnect-before-delete-rooms-20261218.dump` erstellt; `pg_restore -l` zeigte die Tabellen.
 - Die Anwendung antwortet danach weiter. Die Raumpartner und Konten blieben unverändert.
+
+### Verwaltungs-Schaltflächen live · 18. Dezember 2026
+
+- Der Stand `29e0ba9` läuft als Image `benconnect-rebuild-4:latest` im Container `benconnect-dart-web` (Port 31900) und im Mailworker `benconnect-dart-booking-mail`. Es gab keine Schemaänderung und keine Migration.
+- Rollback: die vorherigen Container `benconnect-dart-web-pre-buttons-20261218` und `benconnect-dart-booking-mail-pre-buttons-20261218` sind gestoppt erhalten.
+- Geprüft: `/health` 200 lokal; über die Domain `/`, `/style.css`, `/brand/logo.webp` (image/webp), `/api/v1/content` und `/robots.txt` 200; `/admin` und `/dashboard` 303; unbekannte Seite 404. `scripts/check-shared-host-isolation.sh` bestanden.
+- Nicht geprüft: die Schaltflächen der Verwaltungsseite im angemeldeten Zustand. Die Änderung ist mit `dart analyze` und `dart test` geprüft.
