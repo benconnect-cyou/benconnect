@@ -361,3 +361,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Formularfelder, Aktionen und Texte sind unverändert; geprüft wurde, dass alle Feldnamen und Aktionen der Seite identisch sind.
 - Geprüft mit synthetischen Testdaten: `dart analyze` ohne Befunde, `dart test` 11 von 11. Im Chromium-Test mit 500 px und 1280 px Breite gab es keinen horizontalen Überlauf.
 - Offen: Die Seite ist lokal gerendert, nicht gegen die laufende Anwendung mit Anmeldung getestet. Die Änderung ist noch nicht auf dem Server.
+
+### BenConnect-Logo · 18. Dezember 2026
+
+- Das eingereichte Logo (`apps/dart/web/brand/logo.webp`, 2000 × 667 px) ersetzt in der Kopfzeile das Buchsymbol und den Schriftzug. Es wird über `/brand/logo.webp` mit einem Tag Cache ausgeliefert.
+- Auf weißem Hintergrund bleibt die dunkle Schrift auch im Dunkelmodus lesbar.
+- Geprüft: `dart analyze` ohne Befunde, `dart test` 11 von 11, Rendering mit Testdaten bei 500 px mit sichtbarem Logo.
+- Offen: Die Seite ist lokal gerendert, nicht auf dem Server. Das Logo fehlt noch als Favicon und in Mails.

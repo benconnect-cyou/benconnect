@@ -263,6 +263,7 @@ Future<void> main(List<String> args) async {
     await File('web/legal/de/tutorenvereinbarung.txt').readAsString(),
   );
   final stylesheet = await File('web/style.css').readAsString();
+  final logoBytes = await File('web/brand/logo.webp').readAsBytes();
   final databaseUrl = Platform.environment['DATABASE_URL'];
   final authSecret = Platform.environment['BETTER_AUTH_SECRET'];
   final store =
@@ -684,6 +685,10 @@ Future<void> main(List<String> args) async {
           charset: 'utf-8',
         );
         response.write(stylesheet);
+      } else if (path == '/brand/logo.webp') {
+        response.headers.contentType = ContentType('image', 'webp');
+        response.headers.set('Cache-Control', 'public, max-age=86400');
+        response.add(logoBytes);
       } else if (path == '/robots.txt') {
         response.headers.contentType = ContentType.text;
         response.write(
