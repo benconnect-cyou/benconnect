@@ -368,3 +368,11 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Auf weißem Hintergrund bleibt die dunkle Schrift auch im Dunkelmodus lesbar.
 - Geprüft: `dart analyze` ohne Befunde, `dart test` 11 von 11, Rendering mit Testdaten bei 500 px mit sichtbarem Logo.
 - Offen: Die Seite ist lokal gerendert, nicht auf dem Server. Das Logo fehlt noch als Favicon und in Mails.
+
+### Live-Stand Gruppeneinladungen, Verwaltung und Logo · 18. Dezember 2026
+
+- Der Stand `39c0014` läuft als Image `benconnect-rebuild-3:latest` im Container `benconnect-dart-web` (Port 31900) und im Mailworker `benconnect-dart-booking-mail`.
+- Vor der Änderung wurde ein Datenbank-Dump unter `/root/backups/benconnect-before-group-invitations-20261218.dump` erstellt; `pg_restore -l` zeigte die Tabellen. Die Migration `202612170001_group_invitations` wurde mit `prisma migrate deploy` angewendet; `migrate status` meldet danach keine offenen Migrationen.
+- Rollback: die früheren Container `benconnect-dart-web-pre-invite-20261218` und `benconnect-dart-booking-mail-pre-invite-20261218` sind gestoppt erhalten. Für einen Rückfall den neuen Container stoppen, den alten umbenennen und starten. Die zusätzlichen Tabellen können bestehen bleiben.
+- Geprüft: `scripts/check-shared-host-isolation.sh` vor und nach der Änderung bestanden; Health `/health` HTTP 200; über die Domain `/`, `/style.css`, `/brand/logo.webp` (image/webp), `/api/v1/content` und `/robots.txt` HTTP 200; geschützte Seiten ohne Anmeldung HTTP 303 bzw. 401; unbekannte Seite HTTP 404.
+- Nicht geprüft auf dem Server: Einladungen, Admin-Seite und Logo mit echten Konten. Dafür wurden keine Konten angelegt, weil die Anwendung mit echten Daten läuft.
