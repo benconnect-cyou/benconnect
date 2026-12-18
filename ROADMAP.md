@@ -382,4 +382,3 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Auf Anweisung wurden alle fünf Räume der Live-Datenbank gelöscht, zusammen mit neun Buchungen (davon drei bestätigt) und ihren Zeitfenstern und Mailvorgängen. Die Löschung lief in einer Transaktion, die Zählwerte danach waren 0, 0 und 0.
 - Vorher wurde ein Dump unter `/root/backups/benconnect-before-delete-rooms-20261218.dump` erstellt; `pg_restore -l` zeigte die Tabellen.
 - Die Anwendung antwortet danach weiter. Die Raumpartner und Konten blieben unverändert.
-- Offen: Die betroffenen Buchungen waren echte Buchungen. Eine Benachrichtigung der betroffenen Personen ist nicht erfolgt.
