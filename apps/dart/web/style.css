@@ -27,6 +27,21 @@ svg { display: inline-block; vertical-align: middle; }
     --danger: #ffb6bb;
   }
 }
+/* Manuelle Wahl über den Schalter in der Kopfzeile; hat Vorrang vor der Systemeinstellung */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8fafc; --surface: #fff; --ink: #18243a; --muted: #4b5c73; --accent: #1756d4;
+  --on-accent: #fff; --border: #d6dfec; --tint: #eaf1ff; --danger: #a32c31;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px -10px rgba(15, 23, 42, .14);
+  --shadow-lg: 0 2px 4px rgba(15, 23, 42, .06), 0 18px 36px -14px rgba(15, 23, 42, .2);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101723; --surface: #162033; --ink: #eef3fc; --muted: #b4c4dc; --accent: #a2c3ff;
+  --on-accent: #102042; --border: #354966; --tint: #203153; --danger: #ffb6bb;
+  --shadow: 0 8px 24px -10px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 18px 36px -14px rgba(0, 0, 0, .7);
+}
 body { background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; line-height: 1.6; }
 a { color: var(--accent); text-underline-offset: .2em; text-decoration: none; }
 a:hover { text-decoration: underline; }
