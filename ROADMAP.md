@@ -345,7 +345,7 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 
 - Commit `42149e0` (Klassenhomepage: Vorlagen sowie Link- und API-Karten) läuft auf der Produktion als `benconnect-rebuild-2:latest`. Health und Hauptpfade wurden von außen geprüft.
 - Rollback-Container: `benconnect-dart-web-pre-rebuild2-20261217`.
-- Offen: Push des Branches `rebuild/benconnect-2.0` nach GitHub. Auf dem Entwicklungsrechner fehlen Zugangsdaten. Der Branch existiert auf dem Remote noch nicht.
+- Push des Branches `rebuild/benconnect-2.0` nach GitHub ist erfolgt. Der Remote-Stand ist `3637b7a` (mit `5bdf760` und der Handy-Änderung aus „Dashboard auf dem Handy“). Der Abschnitt wurde am 18. Dezember korrigiert: Eine frühere Fassung dieses Satzes sagte, der Branch existiere auf dem Remote noch nicht.
 - Offen: Browser-Test der Kontoanonymisierung und der Klassenhomepage mit echten Konten.
 
 ### Dashboard auf dem Handy · 18. Dezember 2026
