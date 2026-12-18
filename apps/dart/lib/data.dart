@@ -1850,6 +1850,32 @@ class DataStore {
         );
         return 'saved';
       }
+      if (intent == 'deleteProvider') {
+        if (!_isUuid(id) || fields['confirm'] != 'yes') return 'invalid';
+        final provider = await tx.execute(
+          Sql.named('SELECT id FROM "RoomProvider" WHERE id = @id FOR UPDATE'),
+          parameters: {'id': id},
+        );
+        if (provider.isEmpty) return 'missing';
+        final bookings = await tx.execute(
+          Sql.named('''
+          SELECT count(*)::int AS count FROM "RoomBooking" b
+          JOIN "Room" r ON r.id = b."roomId" WHERE r."providerId" = @id
+        '''),
+          parameters: {'id': id},
+        );
+        if ((bookings.first.toColumnMap()['count'] as int) > 0)
+          return 'providerHasBookings';
+        await tx.execute(
+          Sql.named('DELETE FROM "Room" WHERE "providerId" = @id'),
+          parameters: {'id': id},
+        );
+        await tx.execute(
+          Sql.named('DELETE FROM "RoomProvider" WHERE id = @id'),
+          parameters: {'id': id},
+        );
+        return 'saved';
+      }
       if (intent == 'verifyProvider' || intent == 'unverifyProvider') {
         final changed = await tx.execute(
           Sql.named('''

@@ -444,6 +444,8 @@ String adminPage(
               ? 'Änderung gespeichert.'
               : result == 'partnerExists'
               ? 'Das Konto hat bereits einen Partnerzugang.'
+              : result == 'providerHasBookings'
+              ? 'Der Raumpartner hat Buchungen und kann nicht gelöscht werden.'
               : 'Datensatz nicht verfügbar.'}</p>'}
   ${section('schulantraege', 'Offene Schulanträge', schools.length, '''
     ${schools.isEmpty ? '<p>Keine offenen Schulanträge.</p>' : ''}
@@ -534,6 +536,12 @@ String adminPage(
           <button name="intent" value="addPartner">Zugang vergeben</button>
           <button class="secondary" name="intent" value="removePartner">Zugang entziehen</button>
         </form>
+        <details><summary>Raumpartner löschen</summary>
+          <form method="post" action="/admin/manage" class="stack"><input type="hidden" name="id" value="${escape(provider['id'] as String)}">
+            <label><input type="checkbox" name="confirm" value="yes" required> Endgültig löschen, inklusive Räumen und Zugängen</label>
+            <button class="danger" name="intent" value="deleteProvider">Raumpartner endgültig löschen</button>
+          </form>
+        </details>
       </div>
     </div>''').join()}
     <a href="/provider">Räume und Zeitfenster im Partnerportal verwalten</a>''')}
