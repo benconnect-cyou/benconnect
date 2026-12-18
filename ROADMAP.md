@@ -354,3 +354,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Chromium-Test mit dem gerenderten Dashboard-Markup und der geänderten Stylesheet, ohne laufenden Server und ohne Anmeldung: bei 500 px Breite war die Seitenleiste vorher 571 px hoch und lag nach dem Scrollen dauerhaft über dem Inhalt. Danach ist sie 362 px hoch und verschwindet beim Scrollen. Bei 1280 px bleibt sie fixiert.
 - Typecheck, ESLint und Vitest für die Weboberfläche sind nicht betroffen, weil nur `apps/dart/web/style.css` geändert wurde. `dart analyze` meldete keine Probleme, `dart test` bestand 11 von 11 Tests.
 - Offen: Die obere Kopfzeile bleibt auf allen Seiten fixiert und nimmt auf dem Handy etwa 236 px ein. Eine Entscheidung dazu steht aus.
+
+### Verwaltungsseite gegliedert · 18. Dezember 2026
+
+- Die Verwaltung unter `/admin` hat eine Sprungleiste mit Anzahl je Abschnitt, Karten mit Zählern und Zeilen für Konten, Gruppen, Schulen, Raumpartner, Räume und Buchungen. Ablehnen, Löschen, Stornieren und Entziehen sind rot hervorgehoben.
+- Formularfelder, Aktionen und Texte sind unverändert; geprüft wurde, dass alle Feldnamen und Aktionen der Seite identisch sind.
+- Geprüft mit synthetischen Testdaten: `dart analyze` ohne Befunde, `dart test` 11 von 11. Im Chromium-Test mit 500 px und 1280 px Breite gab es keinen horizontalen Überlauf.
+- Offen: Die Seite ist lokal gerendert, nicht gegen die laufende Anwendung mit Anmeldung getestet. Die Änderung ist noch nicht auf dem Server.

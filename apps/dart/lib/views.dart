@@ -258,10 +258,6 @@ String schoolDetailPage(
   </div>''';
 }
 
-String adminAction(String id, String intent, String label) =>
-    '''<form method="post" action="/admin/manage">
-  <input type="hidden" name="id" value="${escape(id)}"><button name="intent" value="$intent">$label</button></form>''';
-
 String adminRename(
   String id,
   String intent,
@@ -398,6 +394,18 @@ String tutorAdminPage(
     }).join()}
   </div>''';
 
+const adminDangerIntents = {
+  'deleteGroup',
+  'cancelBooking',
+  'revoke',
+  'deactivateRoom',
+  'unverifyProvider',
+};
+
+String adminAction(String id, String intent, String label) =>
+    '''<form method="post" action="/admin/manage">
+  <input type="hidden" name="id" value="${escape(id)}"><button name="intent" value="$intent"${adminDangerIntents.contains(intent) ? ' class="danger"' : ''}>$label</button></form>''';
+
 String adminPage(
   List<Map<String, dynamic>> schools,
   List<Map<String, dynamic>> partners, {
@@ -409,112 +417,147 @@ String adminPage(
   required List<Map<String, dynamic>> allSchools,
   required List<Map<String, dynamic>> bookings,
   String? result,
-}) =>
-    '''
-<div class="stack"><h1>Verwaltung</h1>
-  <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a><a href="/admin/tutors">Tutorbewerbungen</a><a href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
-  ${result == null ? '' : '<p role="status">${result == 'saved'
+}) {
+  String section(String id, String title, int count, String body) =>
+      '''<section class="card stack admin-section" id="$id">
+    <header class="admin-section-head"><h2>$title</h2><span class="badge">$count</span></header>
+    $body
+  </section>''';
+  final jump = [
+    ('schulantraege', 'Schulanträge', schools.length),
+    ('raumpartner-antraege', 'Raumpartneranträge', partners.length),
+    ('konten', 'Konten', users.length),
+    ('lerngruppen', 'Lerngruppen', groups.length),
+    ('schulmandanten', 'Schulmandanten', allSchools.length),
+    ('raumpartner', 'Raumpartner', providers.length),
+    ('raeume', 'Räume', rooms.length),
+    ('buchungen', 'Buchungen', bookings.length),
+  ];
+  return '''
+<div class="stack admin-page">
+  <header class="admin-hero stack">
+    <h1>Verwaltung</h1>
+    <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a><a href="/admin/tutors">Tutorbewerbungen</a><a href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
+    <nav class="admin-jump" aria-label="Abschnitte">${jump.map((item) => '<a href="#${item.$1}">${item.$2} <span>${item.$3}</span></a>').join()}</nav>
+  </header>
+  ${result == null ? '' : '<p role="status" class="card admin-status">${result == 'saved'
               ? 'Änderung gespeichert.'
               : result == 'partnerExists'
               ? 'Das Konto hat bereits einen Partnerzugang.'
               : 'Datensatz nicht verfügbar.'}</p>'}
-  <section class="card stack"><h2>Offene Schulanträge</h2>
+  ${section('schulantraege', 'Offene Schulanträge', schools.length, '''
     ${schools.isEmpty ? '<p>Keine offenen Schulanträge.</p>' : ''}
-    ${schools.map((application) => '''<article class="stack"><h3>${escape(application['name'] as String)}</h3>
-      <p class="break">${escape(application['location'] as String)} · ${escape(application['email'] as String)}</p>
-      <p class="break">${escape(application['description'] as String)}</p>
-      <form method="post" action="/admin/review"><input type="hidden" name="id" value="${escape(application['id'] as String)}">
+    ${schools.map((application) => '''<article class="admin-row">
+      <div class="admin-row-main stack"><p class="admin-row-title">${escape(application['name'] as String)}</p>
+        <p class="muted break">${escape(application['location'] as String)} · ${escape(application['email'] as String)}</p>
+        <p class="break">${escape(application['description'] as String)}</p></div>
+      <form method="post" action="/admin/review" class="admin-row-actions"><input type="hidden" name="id" value="${escape(application['id'] as String)}">
         <button name="intent" value="approveSchool">Schulantrag genehmigen</button>
-        <button name="intent" value="rejectSchool">Schulantrag ablehnen</button>
+        <button class="danger" name="intent" value="rejectSchool">Schulantrag ablehnen</button>
       </form>
-    </article>''').join()}
-  </section>
-  <section class="card stack"><h2>Offene Raumpartneranträge</h2>
+    </article>''').join()}''')}
+  ${section('raumpartner-antraege', 'Offene Raumpartneranträge', partners.length, '''
     ${partners.isEmpty ? '<p>Keine offenen Anträge.</p>' : ''}
-    ${partners.map((application) => '''<article class="stack"><h3>${escape(application['organization'] as String)}</h3>
-      <p class="break">${escape(application['email'] as String)}</p>
-      <p class="break">${escape(application['description'] as String)}</p>
-      <form method="post" action="/admin/review"><input type="hidden" name="id" value="${escape(application['id'] as String)}">
+    ${partners.map((application) => '''<article class="admin-row">
+      <div class="admin-row-main stack"><p class="admin-row-title">${escape(application['organization'] as String)}</p>
+        <p class="muted break">${escape(application['email'] as String)}</p>
+        <p class="break">${escape(application['description'] as String)}</p></div>
+      <form method="post" action="/admin/review" class="admin-row-actions"><input type="hidden" name="id" value="${escape(application['id'] as String)}">
         <button name="intent" value="approvePartner">Antrag genehmigen</button>
-        <button name="intent" value="rejectPartner">Antrag ablehnen</button>
+        <button class="danger" name="intent" value="rejectPartner">Antrag ablehnen</button>
       </form>
-    </article>''').join()}
-  </section>
-  <section class="card stack"><h2>Konten und Rechte</h2>
-    <form method="post" action="/admin/manage" class="stack">
+    </article>''').join()}''')}
+  ${section('konten', 'Konten und Rechte', users.length, '''
+    <form method="post" action="/admin/manage" class="admin-create">
       <label>Name<input name="name" minlength="2" maxlength="100" required></label>
       <label>Bestätigte E-Mail-Adresse<input name="email" type="email" maxlength="254" required></label>
       <label>Startpasswort<input name="password" type="password" minlength="12" maxlength="128" required></label>
       <button name="intent" value="createAccount">Bestätigtes Konto anlegen</button>
     </form>
-    ${users.map((user) => '''<div><p>${escape(user['name'] as String)} · ${escape(user['email'] as String)} · ${user['isAdmin'] == true
+    ${users.map((user) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(user['name'] as String)} <span class="badge">${user['isAdmin'] == true
         ? 'Admin'
         : user['emailVerified'] == true
         ? 'Bestätigt'
-        : 'Unbestätigt'}</p>
-      ${adminRename(user['id'] as String, 'renameAccount', user['name'] as String, 'Anzeigename', 100)}
-      ${user['id'] == adminId ? '' : '''${user['emailVerified'] == true ? adminAction(user['id'] as String, user['isAdmin'] == true ? 'revoke' : 'grant', user['isAdmin'] == true ? 'Adminrechte entziehen' : 'Adminrechte vergeben') : ''}
-        ${adminAction(user['id'] as String, 'sessions', 'Sitzungen beenden')}'''}
-    </div>''').join()}
-  </section>
-  <section class="card stack"><h2>Lerngruppen</h2>
+        : 'Unbestätigt'}</span></p>
+        <p class="muted break">${escape(user['email'] as String)}</p></div>
+      <div class="admin-row-actions">
+        ${adminRename(user['id'] as String, 'renameAccount', user['name'] as String, 'Anzeigename', 100)}
+        ${user['id'] == adminId ? '' : '''${user['emailVerified'] == true ? adminAction(user['id'] as String, user['isAdmin'] == true ? 'revoke' : 'grant', user['isAdmin'] == true ? 'Adminrechte entziehen' : 'Adminrechte vergeben') : ''}
+          ${adminAction(user['id'] as String, 'sessions', 'Sitzungen beenden')}'''}
+      </div>
+    </div>''').join()}''')}
+  ${section('lerngruppen', 'Lerngruppen', groups.length, '''
     ${groups.isEmpty ? '<p>Keine Lerngruppen vorhanden.</p>' : ''}
-    ${groups.map((group) => '''<div><p>${escape(group['name'] as String)}</p>
-      <details><summary>Gruppe bearbeiten</summary><form method="post" action="/admin/manage" class="stack">
-        <input type="hidden" name="id" value="${escape(group['id'] as String)}">${groupFields(false, group)}
-        <button name="intent" value="editGroup">Speichern</button>
-      </form></details>
-      ${adminAction(group['id'] as String, 'deleteGroup', 'Gruppe löschen')}
-    </div>''').join()}
-  </section>
-  <section class="card stack"><h2>Schulmandanten</h2>
-    <form method="post" action="/admin/manage" class="stack">
+    ${groups.map((group) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(group['name'] as String)}</p></div>
+      <div class="admin-row-actions">
+        <details><summary>Gruppe bearbeiten</summary><form method="post" action="/admin/manage" class="stack">
+          <input type="hidden" name="id" value="${escape(group['id'] as String)}">${groupFields(false, group)}
+          <button name="intent" value="editGroup">Speichern</button>
+        </form></details>
+        ${adminAction(group['id'] as String, 'deleteGroup', 'Gruppe löschen')}
+      </div>
+    </div>''').join()}''')}
+  ${section('schulmandanten', 'Schulmandanten', allSchools.length, '''
+    <form method="post" action="/admin/manage" class="admin-create">
       <label>Schulname<input name="name" minlength="2" maxlength="120" required></label>
       <label>E-Mail des Schuladministrators<input name="administratorEmail" type="email" maxlength="254" required></label>
       <button name="intent" value="createSchool">Schule anlegen</button>
     </form>
-    ${allSchools.map((school) => '''<div class="stack"><p>${escape(school['name'] as String)} · ${school['members']} Mitglieder</p>
-      ${adminRename(school['id'] as String, 'renameSchool', school['name'] as String, 'Schulname', 120)}
-      <form method="post" action="/admin/manage" class="stack">
-        <input type="hidden" name="id" value="${escape(school['id'] as String)}">
-        <label>E-Mail eines verifizierten Kontos<input name="email" type="email" maxlength="254" required></label>
-        <button name="intent" value="addSchoolAdmin">Schuladmin hinzufügen</button>
-        <button class="secondary" name="intent" value="removeSchoolAdmin">Schuladminrechte entziehen</button>
-      </form>
-    </div>''').join()}
-  </section>
-  <section class="card stack"><h2>Raumpartner</h2>
-    <form method="post" action="/admin/manage" class="stack">
+    ${allSchools.map((school) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(school['name'] as String)} <span class="badge">${school['members']} Mitglieder</span></p></div>
+      <div class="admin-row-actions">
+        ${adminRename(school['id'] as String, 'renameSchool', school['name'] as String, 'Schulname', 120)}
+        <form method="post" action="/admin/manage" class="admin-create">
+          <input type="hidden" name="id" value="${escape(school['id'] as String)}">
+          <label>E-Mail eines verifizierten Kontos<input name="email" type="email" maxlength="254" required></label>
+          <button name="intent" value="addSchoolAdmin">Schuladmin hinzufügen</button>
+          <button class="secondary" name="intent" value="removeSchoolAdmin">Schuladminrechte entziehen</button>
+        </form>
+      </div>
+    </div>''').join()}''')}
+  ${section('raumpartner', 'Raumpartner', providers.length, '''
+    <form method="post" action="/admin/manage" class="admin-create">
       <label>Name<input name="name" minlength="2" maxlength="100" required></label>
       <button name="intent" value="createProvider">Raumpartner anlegen</button>
     </form>
-    ${providers.map((provider) => '''<div class="stack"><h3>${escape(provider['name'] as String)}</h3>
-      ${adminRename(provider['id'] as String, 'renameProvider', provider['name'] as String, 'Name der Einrichtung', 100)}
-      ${adminAction(provider['id'] as String, provider['verified'] == true ? 'unverifyProvider' : 'verifyProvider', provider['verified'] == true ? 'Verifizierung entziehen' : 'Raumpartner verifizieren')}
-      <form method="post" action="/admin/manage"><input type="hidden" name="id" value="${escape(provider['id'] as String)}">
-        <label>Konto<select name="userId" required>
-          ${users.where((user) => user['emailVerified'] == true).map((user) => '<option value="${escape(user['id'] as String)}">${escape(user['email'] as String)}</option>').join()}
-        </select></label>
-        <button name="intent" value="addPartner">Zugang vergeben</button>
-        <button name="intent" value="removePartner">Zugang entziehen</button>
-      </form>
+    ${providers.map((provider) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(provider['name'] as String)}</p></div>
+      <div class="admin-row-actions">
+        ${adminRename(provider['id'] as String, 'renameProvider', provider['name'] as String, 'Name der Einrichtung', 100)}
+        ${adminAction(provider['id'] as String, provider['verified'] == true ? 'unverifyProvider' : 'verifyProvider', provider['verified'] == true ? 'Verifizierung entziehen' : 'Raumpartner verifizieren')}
+        <form method="post" action="/admin/manage" class="admin-create"><input type="hidden" name="id" value="${escape(provider['id'] as String)}">
+          <label>Konto<select name="userId" required>
+            ${users.where((user) => user['emailVerified'] == true).map((user) => '<option value="${escape(user['id'] as String)}">${escape(user['email'] as String)}</option>').join()}
+          </select></label>
+          <button name="intent" value="addPartner">Zugang vergeben</button>
+          <button class="secondary" name="intent" value="removePartner">Zugang entziehen</button>
+        </form>
+      </div>
     </div>''').join()}
-    <a href="/provider">Räume und Zeitfenster im Partnerportal verwalten</a>
-  </section>
-  <section class="card stack"><h2>Räume</h2>
+    <a href="/provider">Räume und Zeitfenster im Partnerportal verwalten</a>''')}
+  ${section('raeume', 'Räume', rooms.length, '''
     ${rooms.isEmpty ? '<p>Keine Räume vorhanden.</p>' : ''}
-    ${rooms.map((room) => '''<div><p>${escape(room['name'] as String)} · ${escape(room['providerName'] as String)}</p>
-      ${adminRename(room['id'] as String, 'renameRoom', room['name'] as String, 'Raumname', 100)}
-      ${adminAction(room['id'] as String, room['active'] == true ? 'deactivateRoom' : 'activateRoom', room['active'] == true ? 'Raum deaktivieren' : 'Raum aktivieren')}
-    </div>''').join()}
-  </section>
-  <section class="card stack"><h2>Buchungen</h2>
+    ${rooms.map((room) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(room['name'] as String)} <span class="badge">${escape(room['providerName'] as String)}</span></p></div>
+      <div class="admin-row-actions">
+        ${adminRename(room['id'] as String, 'renameRoom', room['name'] as String, 'Raumname', 100)}
+        ${adminAction(room['id'] as String, room['active'] == true ? 'deactivateRoom' : 'activateRoom', room['active'] == true ? 'Raum deaktivieren' : 'Raum aktivieren')}
+      </div>
+    </div>''').join()}''')}
+  ${section('buchungen', 'Buchungen', bookings.length, '''
     ${bookings.isEmpty ? '<p>Keine Buchungen vorhanden.</p>' : ''}
-    ${bookings.map((booking) => '''<div><p>${escape(booking['roomName'] as String)} · ${escape(booking['startLocal'] as String)} · ${escape(booking['number'] as String)} · ${escape(booking['status'] as String)}</p>
-      ${booking['status'] == 'CONFIRMED' && (booking['start'] as DateTime).isAfter(DateTime.now()) ? adminAction(booking['id'] as String, 'cancelBooking', 'Buchung stornieren') : ''}
-    </div>''').join()}
-  </section>
+    ${bookings.map((booking) => '''<div class="admin-row">
+      <div class="admin-row-main"><p class="admin-row-title">${escape(booking['roomName'] as String)} · ${escape(booking['startLocal'] as String)}</p>
+        <p class="muted break">${escape(booking['number'] as String)} · ${escape(booking['status'] as String)}</p></div>
+      <div class="admin-row-actions">
+        ${booking['status'] == 'CONFIRMED' && (booking['start'] as DateTime).isAfter(DateTime.now()) ? adminAction(booking['id'] as String, 'cancelBooking', 'Buchung stornieren') : ''}
+      </div>
+    </div>''').join()}''')}
 </div>''';
+}
+
 
 String classesPage(
   Map<String, dynamic> school,
