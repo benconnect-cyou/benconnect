@@ -398,3 +398,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Auf dem Server ausgerollt als Image `benconnect-rebuild-5:latest` (Commit `37f4d5c`). Keine Schemaänderung. Rollback-Container: `benconnect-dart-web-pre-delete-20261218` und `benconnect-dart-booking-mail-pre-delete-20261218`.
 - Geprüft auf dem Server: `/health` 200; öffentliche Seiten wie zuvor; `/admin` 303; Shared-Host-Prüfung bestanden.
 - Nicht geprüft: das Löschen auf der Live-Datenbank. Dafür gibt es dort keine Testdaten, und ein Versuch würde echte Daten verändern.
+
+### Schalter für helles und dunkles Design · 18. Dezember 2026
+
+- Oben rechts in der Kopfzeile gibt es den Schalter "Dunkel" bzw. "Hell". Die Wahl wird im Browser gespeichert und vor dem ersten Anzeigen angewendet. Ohne Wahl folgt die Seite weiterhin der Systemeinstellung.
+- Geprüft im Headless-Chrome: Klick wechselt Design und Beschriftung, die Auswahl bleibt nach dem Neuladen erhalten, Hell und Dunkel werden korrekt dargestellt. `dart analyze` ohne Befunde, die Tests bestanden.
+- Auf dem Server ausgerollt als Image `benconnect-rebuild-6:latest` (Commit `e7ceeaa`) im Web-Container und im Mailworker. Keine Schemaänderung. Rollback-Container: `benconnect-dart-web-pre-theme-20261218` und `benconnect-dart-booking-mail-pre-theme-20261218`.
+- Nicht umgestellt: die eigenständigen Seiten des Klassenbereichs (`lib/classrooms.dart`) haben eigene HTML-Kopfzeilen und zeigen den Schalter nicht.
