@@ -437,7 +437,7 @@ String adminPage(
 <div class="stack admin-page">
   <header class="admin-hero stack">
     <h1>Verwaltung</h1>
-    <div class="cluster"><a href="/dashboard">Zum Dashboard</a><a href="/admin/partners">Partnerprofile verwalten</a><a href="/admin/tutors">Tutorbewerbungen</a><a href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
+    <div class="cluster"><a class="button secondary" href="/dashboard">Zum Dashboard</a><a class="button secondary" href="/admin/partners">Partnerprofile verwalten</a><a class="button secondary" href="/admin/tutors">Tutorbewerbungen</a><a class="button secondary" href="/admin/teachers">Lehrkräfte-Bewerbungen</a></div>
     <nav class="admin-jump" aria-label="Abschnitte">${jump.map((item) => '<a href="#${item.$1}">${item.$2} <span>${item.$3}</span></a>').join()}</nav>
   </header>
   ${result == null ? '' : '<p role="status" class="card admin-status">${result == 'saved'
