@@ -347,3 +347,10 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Rollback-Container: `benconnect-dart-web-pre-rebuild2-20261217`.
 - Offen: Push des Branches `rebuild/benconnect-2.0` nach GitHub. Auf dem Entwicklungsrechner fehlen Zugangsdaten. Der Branch existiert auf dem Remote noch nicht.
 - Offen: Browser-Test der Kontoanonymisierung und der Klassenhomepage mit echten Konten.
+
+### Dashboard auf dem Handy · 18. Dezember 2026
+
+- Die Seitenleiste der Dashboard-Übersicht bleibt auf schmalen Bildschirmen (bis 720 px) nicht mehr fixiert. Sie scrollt mit dem Inhalt, und die Navigation ordnet sich in zwei Spalten an. Auf Desktop bleibt die Seitenleiste fixiert.
+- Chromium-Test mit dem gerenderten Dashboard-Markup und der geänderten Stylesheet, ohne laufenden Server und ohne Anmeldung: bei 500 px Breite war die Seitenleiste vorher 571 px hoch und lag nach dem Scrollen dauerhaft über dem Inhalt. Danach ist sie 362 px hoch und verschwindet beim Scrollen. Bei 1280 px bleibt sie fixiert.
+- Typecheck, ESLint und Vitest für die Weboberfläche sind nicht betroffen, weil nur `apps/dart/web/style.css` geändert wurde. `dart analyze` meldete keine Probleme, `dart test` bestand 11 von 11 Tests.
+- Offen: Die obere Kopfzeile bleibt auf allen Seiten fixiert und nimmt auf dem Handy etwa 236 px ein. Eine Entscheidung dazu steht aus.
