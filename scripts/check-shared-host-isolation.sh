@@ -43,6 +43,16 @@ if [[ -f "$classroom_config" ]]; then
   fi
 fi
 
+pages_config=/etc/nginx/sites-enabled/benconnect-pages
+if [[ -f "$pages_config" ]]; then
+  if ! grep -Fq 'server_name *.pages.finders.page;' "$pages_config" ||
+     ! grep -Fq 'proxy_pass http://127.0.0.1:31900;' "$pages_config" ||
+     grep -v '^[[:space:]]*#' "$pages_config" | grep -Eq 'beeps\.finders\.page|127\.0\.0\.1:31876|default_server'; then
+    echo 'Tutor pages nginx config overlaps with Beeps or uses the wrong upstream' >&2
+    exit 1
+  fi
+fi
+
 nginx -t
 curl --fail --silent --show-error --output /dev/null --max-time 10 \
   --resolve beeps.finders.page:443:127.0.0.1 https://beeps.finders.page/
