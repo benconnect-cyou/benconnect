@@ -405,3 +405,8 @@ Die noch offenen produktiven Freigabepunkte in `DEPLOYMENT.md` und `PRIVACY.md` 
 - Geprüft im Headless-Chrome: Klick wechselt Design und Beschriftung, die Auswahl bleibt nach dem Neuladen erhalten, Hell und Dunkel werden korrekt dargestellt. `dart analyze` ohne Befunde, die Tests bestanden.
 - Auf dem Server ausgerollt als Image `benconnect-rebuild-6:latest` (Commit `e7ceeaa`) im Web-Container und im Mailworker. Keine Schemaänderung. Rollback-Container: `benconnect-dart-web-pre-theme-20261218` und `benconnect-dart-booking-mail-pre-theme-20261218`.
 - Nicht umgestellt: die eigenständigen Seiten des Klassenbereichs (`lib/classrooms.dart`) haben eigene HTML-Kopfzeilen und zeigen den Schalter nicht.
+### Sicherheitshinweis minimatch · 18. Dezember 2026
+
+- GitHub meldete für den Standard-Branch eine niedrige Schwachstelle in `minimatch` 11.0.6 bis 11.0.9 (GHSA-3924-r96c-gp9w), die über `@typescript-eslint/typescript-estree` nur in der Entwicklungsumgebung verwendet wird.
+- Behoben durch eine gezielte pnpm-Überschreibung `minimatch@^11.0.1` auf 11.0.10 in `package.json`. Die Lockdatei ändert nur die drei betroffenen Einträge.
+- Geprüft: `pnpm install --frozen-lockfile` bestanden, `pnpm audit` meldet 0 Befunde, Typecheck, Lint, Vitest (4 von 4) und der Produktionsbuild bestanden.
