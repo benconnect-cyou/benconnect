@@ -560,6 +560,16 @@ model TutorWallet {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   points Int    @default(0)
   runs   WebsiteGeneration[]
+  page   TutorPage?
+}
+
+model TutorPage {
+  userId      String     @id
+  wallet      TutorWallet @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  slug        String     @unique
+  html        String
+  publishedAt DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 }
 
 enum WebsiteGenerationStatus {

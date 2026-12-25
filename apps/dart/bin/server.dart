@@ -7,6 +7,7 @@ import 'package:mime/mime.dart';
 import '../lib/data.dart';
 import '../lib/calendar.dart';
 import '../lib/classrooms.dart';
+import '../lib/tutor_pages.dart';
 import '../lib/teachers.dart';
 import '../lib/api.dart';
 import '../lib/mail.dart';
@@ -289,6 +290,14 @@ Future<void> main(List<String> args) async {
       );
       response.headers.set('Cache-Control', 'private, no-store');
       final requestHost = request.headers.host ?? '';
+      if (requestHost
+          .toLowerCase()
+          .split(':')
+          .first
+          .endsWith('.$tutorPageBaseHost')) {
+        await serveTutorPage(request, store);
+        continue;
+      }
       if (requestHost == classroomBaseHost ||
           requestHost.endsWith('.$classroomBaseHost')) {
         final slug = classroomSlugFromHost(requestHost);

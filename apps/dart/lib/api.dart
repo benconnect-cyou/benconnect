@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'data.dart';
 import 'logo.dart';
+import 'tutor_pages.dart';
 import 'website_ai.dart' as website;
 
 typedef ApiResult = ({int status, Object? body});
@@ -157,6 +158,10 @@ Future<ApiResult> handleApi(
     }
     if (resource == 'website-ai' && id == 'balance' && action == null) {
       final result = await website.tutorBalance(store, user.id);
+      return (status: result.status, body: result.body);
+    }
+    if (resource == 'website-ai' && id == 'page' && action == null) {
+      final result = await currentTutorPage(store, user.id);
       return (status: result.status, body: result.body);
     }
     if (resource == 'rooms' && id == null) {
@@ -354,6 +359,34 @@ Future<ApiResult> handleApi(
         payload['requestKey'] as String,
         (payload['prompt'] as String).trim(),
       );
+      return (status: result.status, body: result.body);
+    }
+  }
+  if (resource == 'website-ai' && id == 'page' && action == null) {
+    if (request.method == 'POST') {
+      Object? payload;
+      try {
+        payload = await boundedJson(request, 1024);
+      } catch (_) {
+        return apiError('invalid_page', 422);
+      }
+      if (payload is! Map<String, dynamic> ||
+          payload.length != 2 ||
+          payload['slug'] is! String ||
+          payload['requestKey'] is! String ||
+          !validUuid(payload['requestKey'] as String)) {
+        return apiError('invalid_page', 422);
+      }
+      final result = await publishTutorPage(
+        store,
+        user.id,
+        slug: (payload['slug'] as String).trim(),
+        requestKey: payload['requestKey'] as String,
+      );
+      return (status: result.status, body: result.body);
+    }
+    if (request.method == 'DELETE') {
+      final result = await unpublishTutorPage(store, user.id);
       return (status: result.status, body: result.body);
     }
   }

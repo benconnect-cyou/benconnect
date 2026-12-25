@@ -11,6 +11,13 @@ Fehler enthalten `{"error":{"code":"…"}}`. Die Wiederholung einer Reservierung
 | `POST /api/v1/website-ai/tutors` | Kein Request-Body | Die Verwaltung schaltet Tutor-Konten nach einer Bewerbung unter `/Tutor` frei. Neue Tutor-Konten starten mit 0 Punkten. Eine Wiederholung liefert das aktuelle Guthaben als `{"points":…}`. |
 | `GET /api/v1/website-ai/balance` | BenConnect-Sitzung des Tutor-Kontos | Eigenes Guthaben und Preis pro Entwurf, zum Beispiel `{"points":0,"generationCost":1}`. |
 | `POST /api/v1/website-ai/generations` | `{"requestKey":"550e8400-e29b-41d4-a716-446655440000","prompt":"Erstelle eine Lernseite über Brüche."}` | `201` mit `{"html":"…"}`. BenConnect berechnet einen Punkt pro erfolgreichem Entwurf. |
+| `POST /api/v1/website-ai/page` | `{"slug":"mathe-lehrer","requestKey":"550e8400-e29b-41d4-a716-446655440000"}` | `200` mit `{"slug":"mathe-lehrer","url":"https://mathe-lehrer.pages.finders.page"}`. Veröffentlicht den erfolgreichen Entwurf mit dieser Kennung unter einer öffentlichen Adresse. Ein Tutor hat genau eine Seite. Eine erneute Veröffentlichung ersetzt Inhalt und Name. |
+| `GET /api/v1/website-ai/page` | BenConnect-Sitzung des Tutor-Kontos | Aktuelle Seite als `{"slug":…,"url":…,"publishedAt":…}` oder `404 page_not_found`. |
+| `DELETE /api/v1/website-ai/page` | BenConnect-Sitzung des Tutor-Kontos | `200` mit `{"removed":true}`, die Seite ist danach nicht mehr erreichbar. |
+
+Der Name (Slug) besteht aus 2 bis 63 Zeichen aus Kleinbuchstaben, Ziffern und Bindestrichen. Er darf weder mit einem Bindestrich beginnen noch enden. Reservierte Namen wie `www`, `admin` oder `api` antwortet der Server mit `422 reserved_slug`. Ist der Name bei einem anderen Tutor vergeben, lautet die Antwort `409 slug_taken`.
+
+Öffentliche Seiten laufen unter `https://<name>.pages.finders.page`. Sie antworten ohne Anmeldung mit dem gespeicherten HTML und setzen eine strenge Content-Security-Policy ohne Skripte. Die Adresse funktioniert erst, wenn der Wildcard-DNS-Eintrag, das Zertifikat und der Nginx-Block für `*.pages.finders.page` eingerichtet sind.
 
 Bei einer Wiederholung mit gleichem Schlüssel und Prompt liefert BenConnect den fertigen Entwurf mit `200`. Solange der Aufruf läuft, antwortet der Server mit `409 generation_in_progress`. Bei einem Modellfehler gibt BenConnect den Punkt zurück und antwortet mit `502 generation_failed`. Für einen neuen Versuch nach einem Modellfehler verwendet der Client eine neue UUID. Nach einem Prozessabbruch gibt die nächste Generierungsanfrage desselben Kontos abgelaufene Reservierungen frei. Bei leerem Guthaben antwortet der Server mit `409 insufficient_points`.
 
