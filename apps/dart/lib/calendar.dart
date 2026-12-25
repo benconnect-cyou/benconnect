@@ -1,12 +1,16 @@
 import 'dart:convert';
 
-String _stamp(DateTime value) => value.toUtc().toIso8601String()
+String _stamp(DateTime value) => value
+    .toUtc()
+    .toIso8601String()
     .replaceAll(RegExp(r'[-:]'), '')
     .replaceAll(RegExp(r'\.\d+Z$'), 'Z');
 
-String _text(String value) => value.replaceAll(r'\', r'\\')
+String _text(String value) => value
+    .replaceAll(r'\', r'\\')
     .replaceAll(RegExp(r'\r\n|\r|\n'), r'\n')
-    .replaceAll(',', r'\,').replaceAll(';', r'\;');
+    .replaceAll(',', r'\,')
+    .replaceAll(';', r'\;');
 
 String _fold(String line) {
   final result = StringBuffer();
@@ -25,16 +29,23 @@ String _fold(String line) {
 }
 
 String bookingCalendar(List<Map<String, dynamic>> events, bool en) {
-  final lines = <String>['BEGIN:VCALENDAR', 'VERSION:2.0',
-    en ? 'PRODID:-//BenConnect//Calendar//EN' : 'PRODID:-//BenConnect//Kalender//DE'];
+  final lines = <String>[
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    en
+        ? 'PRODID:-//BenConnect//Calendar//EN'
+        : 'PRODID:-//BenConnect//Kalender//DE',
+  ];
   for (final event in events) {
     lines.addAll([
-      'BEGIN:VEVENT', 'UID:${event['id']}@benconnect.cyou',
+      'BEGIN:VEVENT',
+      'UID:${event['id']}@benconnect.cyou',
       'DTSTAMP:${_stamp(event['createdAt'] as DateTime)}',
       'DTSTART:${_stamp(event['start'] as DateTime)}',
       'DTEND:${_stamp(event['end'] as DateTime)}',
       'SUMMARY:${_text(event['roomName'] as String)}',
-      'LOCATION:${_text(event['location'] as String)}', 'END:VEVENT',
+      'LOCATION:${_text(event['location'] as String)}',
+      'END:VEVENT',
     ]);
   }
   lines.addAll(['END:VCALENDAR', '']);

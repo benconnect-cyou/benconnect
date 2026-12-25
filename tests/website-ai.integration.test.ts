@@ -107,6 +107,14 @@ it("schützt die API und sendet nur den Prompt an den konfigurierten Modelldiens
     id: routeTutor, emailVerified: true, name: "Test", email: "tutor@example.test",
     createdAt: new Date(0), updatedAt: new Date(0),
   });
+  expect((await post("tutors", localOrigin, undefined)).status).toBe(403);
+  expect((await GET(balanceRequest, context("balance"))).status).toBe(403);
+  await database().tutorApplication.create({
+    data: {
+      userId: routeTutor, agreementVersion: "2026-12-15",
+      status: "APPROVED", requiresGuardianConsent: false,
+    },
+  });
   expect((await post("tutors", localOrigin, { userId: unverified })).status).toBe(422);
   await expect(tutorBalance(routeTutor)).rejects.toMatchObject({ code: "tutor_required" });
   const registration = await post("tutors", localOrigin, undefined);

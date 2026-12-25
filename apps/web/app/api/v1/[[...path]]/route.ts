@@ -24,6 +24,12 @@ async function handle(request: Request, { params }: Context) {
     const [resource, id, action, ...extra] = (await params).path ?? [];
     if (extra.length) return error("not_found", 404);
 
+    if (resource === "website-ai") {
+      const tutor = await database().tutorApplication.findUnique({
+        where: { userId: user.id }, select: { status: true },
+      });
+      if (tutor?.status !== "APPROVED") return error("tutor_required", 403);
+    }
     if (request.method === "GET") {
       if (resource === "website-ai" && id === "balance" && !action) {
         return response(await tutorBalance(user.id));
