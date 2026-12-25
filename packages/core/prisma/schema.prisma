@@ -19,24 +19,12 @@ model User {
   sessions      Session[]
   accounts      Account[]
   groups        GroupMember[]
-  groupMessages GroupMessage[]
-  groupInvitationsReceived GroupInvitation[] @relation("GroupInvitationInvitee")
-  groupInvitationsSent     GroupInvitation[] @relation("GroupInvitationInviter")
-  groupInviteLinksCreated  GroupInviteLink[] @relation("GroupInviteLinkCreator")
-  groupInviteLinksUsed     GroupInviteLink[] @relation("GroupInviteLinkUsedBy")
   bookings      RoomBooking[]
   partners      ProviderMember[]
   schools       SchoolMember[]
   partnerApplication PartnerApplication?
   schoolApplication SchoolApplication?
   tutorWallet TutorWallet?
-  tutorApplication TutorApplication?
-  classroomMemberships ClassroomMember[]
-  classroomsOwned Classroom[] @relation("ClassroomOwner")
-  classroomSubmissions ClassroomSubmission[]
-  classroomAuthCodes ClassroomAuthCode[]
-  teacherApplications TeacherApplication[] @relation("TeacherApplicant")
-  teacherReviews TeacherApplication[] @relation("TeacherReviewer")
 }
 
 model Session {
@@ -92,27 +80,11 @@ model LearningGroup {
   capacity    Int
   createdAt   DateTime      @default(now())
   members     GroupMember[]
-  messages    GroupMessage[]
-  invitations GroupInvitation[]
-  inviteLinks GroupInviteLink[]
   schoolId    String?
   school      School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
 
   @@index([createdAt, id])
   @@index([schoolId, createdAt, id])
-}
-
-model GroupMessage {
-  id        String        @id @default(uuid())
-  groupId   String
-  authorId  String
-  text      String
-  createdAt DateTime      @default(now())
-  group     LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-
-  @@index([groupId, createdAt, id])
-  @@index([authorId])
 }
 
 model GroupMember {
@@ -123,39 +95,6 @@ model GroupMember {
   user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([groupId, userId])
   @@index([userId])
-}
-
-model GroupInvitation {
-  id        String        @id @default(uuid())
-  groupId   String
-  inviteeId String
-  inviterId String
-  createdAt DateTime      @default(now())
-  group     LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  invitee   User          @relation("GroupInvitationInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
-  inviter   User          @relation("GroupInvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
-
-  @@unique([groupId, inviteeId])
-  @@index([inviteeId, createdAt, id])
-  @@index([inviterId])
-}
-
-model GroupInviteLink {
-  id        String        @id @default(uuid())
-  groupId   String
-  creatorId String
-  digest    String        @unique
-  createdAt DateTime      @default(now())
-  usedAt    DateTime?
-  usedById  String?
-  revokedAt DateTime?
-  group     LearningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  creator   User          @relation("GroupInviteLinkCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  usedBy    User?         @relation("GroupInviteLinkUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
-
-  @@index([groupId, createdAt, id])
-  @@index([creatorId])
-  @@index([usedById])
 }
 
 model RoomProvider {
@@ -263,174 +202,6 @@ model School {
   members SchoolMember[]
   groups  LearningGroup[]
   classes SchoolClass[]
-  classrooms Classroom[]
-  teacherApplications TeacherApplication[]
-}
-
-enum TeacherApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-model TeacherApplication {
-  id String @id @default(uuid())
-  userId String
-  schoolId String
-  statement String
-  status TeacherApplicationStatus @default(PENDING)
-  submittedAt DateTime @default(now())
-  reviewedAt DateTime?
-  reviewerId String?
-  applicant User @relation("TeacherApplicant", fields: [userId], references: [id], onDelete: Cascade)
-  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  reviewer User? @relation("TeacherReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
-
-  @@unique([userId, schoolId])
-  @@index([status, submittedAt])
-  @@index([schoolId, status])
-}
-
-enum ClassroomStatus {
-  ACTIVE
-  ARCHIVED
-  DISABLED
-}
-
-enum ClassroomRole {
-  OWNER
-  ADMIN
-  TEACHER
-  STUDENT
-  PARENT
-}
-
-model Classroom {
-  id String @id @default(uuid())
-  slug String @unique
-  name String
-  description String @default("")
-  welcomeText String @default("")
-  schoolYear String @default("")
-  grade String @default("")
-  accentColor String @default("#2563eb")
-  homeLayout String @default("[{\"type\":\"welcome\",\"visible\":true},{\"type\":\"announcements\",\"visible\":true},{\"type\":\"assignments\",\"visible\":true}]")
-  status ClassroomStatus @default(ACTIVE)
-  schoolId String
-  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  ownerId String
-  owner User @relation("ClassroomOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  members ClassroomMember[]
-  slugs ClassroomSlugHistory[]
-  announcements ClassroomAnnouncement[]
-  assignments ClassroomAssignment[]
-  submissions ClassroomSubmission[]
-
-  @@index([schoolId, createdAt])
-  @@index([ownerId])
-}
-
-model ClassroomMember {
-  classroomId String
-  userId String
-  role ClassroomRole
-  createdAt DateTime @default(now())
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([classroomId, userId])
-  @@index([userId, role])
-}
-
-model ClassroomSlugHistory {
-  slug String @id
-  classroomId String
-  createdAt DateTime @default(now())
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Restrict)
-
-  @@index([classroomId])
-}
-
-model ClassroomAnnouncement {
-  id String @id @default(uuid())
-  classroomId String
-  title String
-  body String
-  visibility String @default("PUBLIC")
-  publishedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-
-  @@index([classroomId, visibility, publishedAt])
-}
-
-model ClassroomAssignment {
-  id String @id @default(uuid())
-  classroomId String
-  title String
-  body String
-  subject String
-  dueAt DateTime?
-  allowLate Boolean @default(false)
-  visibility String @default("PUBLIC")
-  publishedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  submissions ClassroomSubmission[]
-
-  @@index([classroomId, visibility, publishedAt])
-  @@unique([id, classroomId])
-}
-
-model ClassroomSubmission {
-  id String @id @default(uuid())
-  classroomId String
-  assignmentId String
-  userId String
-  text String
-  status String @default("SUBMITTED")
-  submittedAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  feedback String?
-  feedbackAt DateTime?
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  assignment ClassroomAssignment @relation(fields: [assignmentId, classroomId], references: [id, classroomId], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  files ClassroomSubmissionFile[]
-
-  @@unique([assignmentId, userId])
-  @@index([classroomId, userId])
-  @@unique([id, classroomId])
-}
-
-model ClassroomSubmissionFile {
-  id String @id @default(uuid())
-  classroomId String
-  submissionId String
-  filename String
-  mimeType String
-  size Int
-  content Bytes
-  createdAt DateTime @default(now())
-  submission ClassroomSubmission @relation(fields: [submissionId, classroomId], references: [id, classroomId], onDelete: Cascade)
-
-  @@index([submissionId, createdAt])
-}
-
-model ClassroomAuthCode {
-  digest String @id
-  slug String
-  userId String
-  state String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([expiresAt])
 }
 
 model SchoolMember {
@@ -527,49 +298,11 @@ model PartnerLogo {
   partner   PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Cascade)
 }
 
-enum TutorApplicationStatus {
-  AWAITING_GUARDIAN
-  PENDING_REVIEW
-  GUARDIAN_DECLINED
-  APPROVED
-  REJECTED
-}
-
-model TutorApplication {
-  userId String @id
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  agreementVersion String
-  responsibilityName String?
-  responsibilityVersion String?
-  responsibilityAcceptedAt DateTime?
-  status TutorApplicationStatus
-  requiresGuardianConsent Boolean
-  guardianEmail String?
-  guardianTokenHash String? @unique
-  guardianExpiresAt DateTime?
-  guardianSentAt DateTime?
-  guardianConsentedAt DateTime?
-  submittedAt DateTime @default(now())
-  reviewedAt DateTime?
-
-  @@index([status, submittedAt])
-}
-
 model TutorWallet {
   userId String @id
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   points Int    @default(0)
   runs   WebsiteGeneration[]
-  page   TutorPage?
-}
-
-model TutorPage {
-  userId      String     @id
-  wallet      TutorWallet @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  slug        String     @unique
-  html        String
-  publishedAt DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
 }
 
 enum WebsiteGenerationStatus {
