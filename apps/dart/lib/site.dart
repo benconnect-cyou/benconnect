@@ -5,33 +5,18 @@ typedef RenderedPage = ({int status, String html});
 
 typedef Content = Map<String, dynamic>;
 
-String publicBody(
-  String key,
-  bool en,
-  Content content,
-  String title,
-  String description,
-) {
-  final language = content[en ? 'en' : 'de'] as Map<String, dynamic>;
-  final legal = language['legal'] as Map<String, dynamic>?;
-  final legalText = legal?[key] as String?;
-  if (legalText != null) {
-    return '<div class="stack narrow"><h1>${escape(title)}</h1>'
-        '<article class="card legal-text" lang="${en ? 'en' : 'de'}">${escape(legalText)}</article></div>';
+String publicBody(String key, bool en, Content content, String title, String description) {
+  if (content['legal'] is Map && (content['legal'] as Map).containsKey(key)) {
+    final legalText = (content['legal'] as Map)[key] as String;
+    return '<div class="stack narrow"><h1>${escape(title)}</h1>${en ? '<p>Legal text is currently available in German.</p>' : ''}'
+      '<article class="card legal-text" lang="de">${escape(legalText)}</article></div>';
   }
-  final sections =
-      (language['sections'] as Map<String, dynamic>)[key] as List<dynamic>? ??
-      [];
+  final language = (content[en ? 'en' : 'de'] as Map<String, dynamic>);
+  final sections = (language['sections'] as Map<String, dynamic>)[key] as List<dynamic>? ?? [];
   final action = switch (key) {
     'rooms' => ('/dashboard/rooms', en ? 'Find a room' : 'Zur Raumsuche'),
-    'schools' => (
-      '/dashboard/schools/apply',
-      en ? 'Apply for a school workspace' : 'Schule beantragen',
-    ),
-    'providers' => (
-      '/provider/apply',
-      en ? 'Become a room provider' : 'Raumpartner werden',
-    ),
+    'schools' => ('/dashboard/schools/apply', en ? 'Apply for a school workspace' : 'Schule beantragen'),
+    'providers' => ('/provider/apply', en ? 'Become a room provider' : 'Raumpartner werden'),
     _ => null,
   };
   final extra = sections.map((entry) {
@@ -42,142 +27,46 @@ String publicBody(
   return '<div class="stack narrow"><h1>${escape(title)}</h1><p>${escape(description)}</p>${action == null ? '' : '<a class="button" href="${action.$1}">${escape(action.$2)}</a>'}$extra</div>';
 }
 
-String tutorAgreementPage(String document) {
-  final blocks = document.trim().split('\n\n');
-  final title = blocks.first;
-  final body = blocks.skip(1).map((block) {
-    if (block.startsWith('§ ')) return '<h2>${escape(block)}</h2>';
-
-    final lines = block.split('\n');
-    if (lines.every((line) => line.startsWith('- '))) {
-      return '<ul>${lines.map((line) => '<li>${escape(line.substring(2))}</li>').join()}</ul>';
-    }
-    final numbered = RegExp(r'^\d+\. ');
-    if (lines.every(numbered.hasMatch)) {
-      return '<ol>${lines.map((line) => '<li>${escape(line.replaceFirst(numbered, ''))}</li>').join()}</ol>';
-    }
-    return '<p>${escape(block)}</p>';
-  }).join();
-  return '<article class="stack narrow break" lang="de"><h1>${escape(title)}</h1>$body</article>';
-}
-
-String translatePublicLegalDetails(
-  String page,
-  String translation,
-  Map<String, String> german,
-) {
-  String field(String key, String prefix) => german[key]!
-      .split('\n')
-      .firstWhere((line) => line.startsWith(prefix))
-      .substring(prefix.length)
-      .trim();
-
-  final details = {
-    'operator': field('imprint', 'Betreiber:'),
-    'address': field('imprint', 'Anschrift:'),
-    'email': page == 'privacy'
-        ? german['privacy']!
-              .split('\n')
-              .firstWhere((line) => line.contains('@'))
-              .trim()
-        : field(page, 'E-Mail:'),
-  };
-  return translation.replaceAllMapped(
-    RegExp(r'\{\{([a-z]+)\}\}'),
-    (match) => details[match[1]]!,
-  );
-}
-
-String escape(String value) =>
-    const HtmlEscape(HtmlEscapeMode.attribute).convert(value);
-String icon(String path) =>
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">$path</svg>';
-final book = icon(
-  '<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2h-3a4 4 0 0 0-4 4 4 4 0 0 0-4-4H5a2 2 0 0 0-2 2Z"/>',
-);
-final layers = icon(
-  '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
-);
-final cap = icon(
-  '<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
-);
-final pin = icon(
-  '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',
-);
+String escape(String value) => const HtmlEscape(HtmlEscapeMode.attribute).convert(value);
+String icon(String path) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">$path</svg>';
+final book = icon('<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2h-3a4 4 0 0 0-4 4 4 4 0 0 0-4-4H5a2 2 0 0 0-2 2Z"/>');
+final layers = icon('<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>');
+final cap = icon('<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>');
+final pin = icon('<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>');
 final arrow = icon('<path d="M5 12h14m-7-7 7 7-7 7"/>');
-final users = icon(
-  '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-);
-final calendar = icon(
-  '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-);
-final globe = icon(
-  '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
-);
+final users = icon('<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>');
+final calendar = icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>');
+final globe = icon('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>');
 
 String dashboardShell(String path, bool en, String body) {
   final destinations = <(String, String, String, String)>[
-    (
-      '/dashboard',
-      'Übersicht',
-      'Overview',
-      icon(
-        '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-      ),
-    ),
+    ('/dashboard', 'Übersicht', 'Overview', icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')),
     ('/dashboard/groups', 'Lerngruppen', 'Study groups', users),
     ('/dashboard/schools', 'Meine Schulen', 'My schools', cap),
-    ('/dashboard/classrooms', 'Meine Klassen', 'My classes', cap),
     ('/dashboard/rooms', 'Lernräume', 'Study rooms', pin),
-    (
-      '/dashboard/bookings',
-      'Meine Buchungen',
-      'My bookings',
-      icon('<path d="M8 3h8M8 7h8M6 3H4v18h16V3h-2M8 12h8M8 16h8"/>'),
-    ),
+    ('/dashboard/bookings', 'Meine Buchungen', 'My bookings', icon('<path d="M8 3h8M8 7h8M6 3H4v18h16V3h-2M8 12h8M8 16h8"/>')),
     ('/dashboard/calendar', 'Kalender', 'Calendar', calendar),
-    (
-      '/dashboard/settings',
-      'Einstellungen',
-      'Settings',
-      icon(
-        '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2 2-.06-.06A1.7 1.7 0 0 0 15.9 18.5a1.7 1.7 0 0 0-1.6 1.5V21h-2.8v-1a1.7 1.7 0 0 0-1.6-1.5 1.7 1.7 0 0 0-1.84.37L8 18.93l-2-2 .06-.06A1.7 1.7 0 0 0 6.4 15a1.7 1.7 0 0 0-1.5-1.6H4v-2.8h.9A1.7 1.7 0 0 0 6.4 9a1.7 1.7 0 0 0-.34-1.87L6 7.07l2-2 .06.06A1.7 1.7 0 0 0 9.9 5.5 1.7 1.7 0 0 0 11.5 4V3h2.8v1a1.7 1.7 0 0 0 1.6 1.5 1.7 1.7 0 0 0 1.84-.37l.06-.06 2 2-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.5 1.6h.1v2.8h-.1a1.7 1.7 0 0 0-1.5 1.6Z"/>',
-      ),
-    ),
-    (
-      '/provider/apply',
-      'Raumpartner werden',
-      'Become a room provider',
-      icon('<path d="M2 12 7 7l4 4 2-2 4 4 5-5M2 17l5-5 4 4 2-2 4 4 5-5"/>'),
-    ),
-    (
-      '/help',
-      'Hilfe',
-      'Help',
-      icon(
-        '<circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.9-1.6 1.2-1.6 2.6M12 17h.01"/>',
-      ),
-    ),
+    ('/dashboard/settings', 'Einstellungen', 'Settings', icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2 2-.06-.06A1.7 1.7 0 0 0 15.9 18.5a1.7 1.7 0 0 0-1.6 1.5V21h-2.8v-1a1.7 1.7 0 0 0-1.6-1.5 1.7 1.7 0 0 0-1.84.37L8 18.93l-2-2 .06-.06A1.7 1.7 0 0 0 6.4 15a1.7 1.7 0 0 0-1.5-1.6H4v-2.8h.9A1.7 1.7 0 0 0 6.4 9a1.7 1.7 0 0 0-.34-1.87L6 7.07l2-2 .06.06A1.7 1.7 0 0 0 9.9 5.5 1.7 1.7 0 0 0 11.5 4V3h2.8v1a1.7 1.7 0 0 0 1.6 1.5 1.7 1.7 0 0 0 1.84-.37l.06-.06 2 2-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.5 1.6h.1v2.8h-.1a1.7 1.7 0 0 0-1.5 1.6Z"/>')),
+    ('/provider/apply', 'Raumpartner werden', 'Become a room provider', icon('<path d="M2 12 7 7l4 4 2-2 4 4 5-5M2 17l5-5 4 4 2-2 4 4 5-5"/>')),
+    ('/help', 'Hilfe', 'Help', icon('<circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.9-1.6 1.2-1.6 2.6M12 17h.01"/>')),
   ];
   final links = destinations.map((item) {
-    final active =
-        path == item.$1 ||
-        (item.$1 != '/dashboard' && path.startsWith('${item.$1}/'));
+    final active = path == item.$1 || (item.$1 != '/dashboard' && path.startsWith('${item.$1}/'));
     return '<a href="${item.$1}"${active ? ' aria-current="page"' : ''}>${item.$4}${escape(en ? item.$3 : item.$2)}</a>';
   }).join();
   return '''<div class="shell"><details open class="card"><summary>Dashboard</summary>
     <nav aria-label="${en ? 'Dashboard navigation' : 'Dashboard-Navigation'}" class="stack">$links
+      <form method="post" action="/logout"><button type="submit" class="secondary">${en ? 'Sign out' : 'Abmelden'}</button></form>
     </nav>
   </details><div>$body</div></div>''';
 }
 
-String home(bool en) =>
-    '''
+String home(bool en) => '''
 <section class="stack hero">
   <div class="stack">
     <h1>${en ? 'Learn together. Achieve more.' : 'Gemeinsam lernen. Mehr erreichen.'}</h1>
     <p class="muted">${en ? 'Find a study group for your subject and book a free room for your next meeting.' : 'Finde eine Lerngruppe für dein Fach und reserviere einen kostenlosen Raum für euer nächstes Treffen.'}</p>
-    <div class="cluster"><a class="button" href="/register">${en ? 'Create an account' : 'Konto erstellen'} $arrow</a><a class="button secondary" href="/lehrer">${en ? 'Become a teacher' : 'Lehrer werden'}</a><a class="button secondary" href="/Tutor">${en ? 'Become a tutor' : 'Tutor werden'}</a></div>
+    <div class="cluster"><a class="button" href="/register">${en ? 'Create an account' : 'Konto erstellen'} $arrow</a><a class="button secondary" href="/features">${en ? 'Explore features' : 'Funktionen ansehen'}</a></div>
   </div>
   <div class="card preview stack" aria-label="${en ? 'Product preview' : 'Produktvorschau'}">
     <h2>${en ? 'Your study plan' : 'Dein Lernplan'}</h2>
@@ -202,96 +91,30 @@ String home(bool en) =>
 </section>
 ''';
 
-RenderedPage renderPage(
-  String path,
-  bool en,
-  Content content, {
-  String? bodyOverride,
-  String? titleOverride,
-  int? statusOverride,
-  bool signedIn = false,
-}) {
+RenderedPage renderPage(String path, bool en, Content content, {String? bodyOverride, String? titleOverride, int? statusOverride, bool signedIn = false}) {
   final key = path == '/' ? '' : path.replaceFirst(RegExp(r'^/'), '');
-  final protected =
-      key == 'dashboard' ||
-      key.startsWith('dashboard/') ||
-      key == 'admin' ||
-      key.startsWith('admin/') ||
-      key == 'provider' ||
-      key.startsWith('provider/') ||
-      key.startsWith('api/') ||
-      {'login', 'register', 'forgot-password', 'reset-password'}.contains(key);
+  final protected = key == 'dashboard' || key.startsWith('dashboard/') || key == 'admin' || key.startsWith('admin/') || key == 'provider' || key.startsWith('provider/') || key.startsWith('api/') || {'login', 'register', 'forgot-password', 'reset-password'}.contains(key);
   final language = content[en ? 'en' : 'de'] as Map<String, dynamic>;
-  final page =
-      (language['pages'] as Map<String, dynamic>)[key] as List<dynamic>?;
-  final status =
-      statusOverride ??
-      (protected
-          ? 503
-          : key.isEmpty || page != null
-          ? 200
-          : 404);
-  final title =
-      titleOverride ??
-      (protected
-          ? (en ? 'Feature being migrated' : 'Funktion wird migriert')
-          : key.isEmpty
-          ? (en
-                ? 'Learn together. Achieve more.'
-                : 'Gemeinsam lernen. Mehr erreichen.')
-          : page == null
-          ? (en ? 'Page not found' : 'Seite nicht gefunden')
-          : page[0] as String);
-  final description = protected
-      ? (en
-            ? 'This feature is not available in the Dart preview yet.'
-            : 'Diese Funktion ist in der Dart-Vorschau noch nicht verfügbar.')
-      : page == null
-      ? ''
-      : page[1] as String;
-  final pageBody =
-      bodyOverride ??
-      (key.isEmpty
-          ? home(en)
-          : publicBody(key, en, content, title, description));
-  final body =
-      signedIn &&
-          (key == 'dashboard' ||
-              key.startsWith('dashboard/') ||
-              key == 'provider/apply' ||
-              key == 'help')
-      ? dashboardShell(path, en, pageBody)
-      : pageBody;
-  final nav =
-      <(String, String, String)>[
-            ('/features', en ? 'Features' : 'Funktionen', layers),
-            ('/schools', en ? 'Schools' : 'Schulen', cap),
-            ('/rooms', en ? 'Study rooms' : 'Lernräume', pin),
-          ]
-          .map(
-            (item) =>
-                '<a class="main-nav-link" href="${item.$1}">${item.$3}${escape(item.$2)}</a>',
-          )
-          .join();
+  final page = (language['pages'] as Map<String, dynamic>)[key] as List<dynamic>?;
+  final status = statusOverride ?? (protected ? 503 : key.isEmpty || page != null ? 200 : 404);
+  final title = titleOverride ?? (protected ? (en ? 'Feature being migrated' : 'Funktion wird migriert') : key.isEmpty ? (en ? 'Learn together. Achieve more.' : 'Gemeinsam lernen. Mehr erreichen.') : page == null ? (en ? 'Page not found' : 'Seite nicht gefunden') : page[0] as String);
+  final description = protected ? (en ? 'This feature is not available in the Dart preview yet.' : 'Diese Funktion ist in der Dart-Vorschau noch nicht verfügbar.') : page == null ? '' : page[1] as String;
+  final pageBody = bodyOverride ?? (key.isEmpty ? home(en) : publicBody(key, en, content, title, description));
+  final body = signedIn && (key == 'dashboard' || key.startsWith('dashboard/') ||
+      key == 'provider/apply' || key == 'help')
+    ? dashboardShell(path, en, pageBody) : pageBody;
+  final nav = <(String, String, String)>[
+    ('/features', en ? 'Features' : 'Funktionen', layers),
+    ('/schools', en ? 'Schools' : 'Schulen', cap),
+    ('/rooms', en ? 'Study rooms' : 'Lernräume', pin),
+  ].map((item) => '<a class="main-nav-link" href="${item.$1}">${item.$3}${escape(item.$2)}</a>').join();
   final footer = <(String, String)>[
-    ('/about', en ? 'About' : 'Über uns'),
-    ('/providers', en ? 'Room providers' : 'Raumpartner'),
-    ('/partners', en ? 'Partners' : 'Partner'),
-    ('/contact', en ? 'Contact' : 'Kontakt'),
-    ('/help', en ? 'Help' : 'Hilfe'),
-    ('/news', en ? 'News' : 'Neuigkeiten'),
-    ('/changelog', 'Changelog'),
-    ('/security', en ? 'Security' : 'Sicherheit'),
-    ('/privacy', en ? 'Privacy policy' : 'Datenschutz'),
-    ('/imprint', en ? 'Legal notice' : 'Impressum'),
-    ('/terms', en ? 'Terms of use' : 'Nutzungshinweise'),
-    ('/tutorenvereinbarung', en ? 'Tutor agreement' : 'Tutorenvereinbarung'),
+    ('/about', en ? 'About' : 'Über uns'), ('/providers', en ? 'Room providers' : 'Raumpartner'), ('/partners', en ? 'Partners' : 'Partner'),
+    ('/contact', en ? 'Contact' : 'Kontakt'), ('/help', en ? 'Help' : 'Hilfe'), ('/news', en ? 'News' : 'Neuigkeiten'),
+    ('/changelog', 'Changelog'), ('/security', en ? 'Security' : 'Sicherheit'), ('/privacy', en ? 'Privacy' : 'Datenschutz'),
+    ('/imprint', en ? 'Legal notice' : 'Impressum'), ('/terms', en ? 'Usage guidelines' : 'Nutzungshinweise'),
   ].map((item) => '<a href="${item.$1}">${escape(item.$2)}</a>').join();
-  final accountLink = signedIn
-      ? '<a class="main-nav-link main-nav-account" href="/dashboard">$arrow Dashboard</a>'
-            '${path == '/logout' ? '' : '<form method="post" action="/logout"><button type="submit" class="main-nav-link">${en ? 'Sign out' : 'Abmelden'}</button></form>'}'
-      : '<a class="main-nav-link main-nav-account" href="/login">$arrow ${en ? 'Sign in' : 'Anmelden'}</a>';
-  final html =
-      '''<!doctype html><html lang="${en ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · BenConnect</title><script>try{var t=localStorage.getItem("bc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script><link rel="stylesheet" href="/style.css"></head><body><a class="skip" href="#main">${en ? 'Skip to content' : 'Zum Inhalt'}</a><header class="bar"><div class="wrap cluster"><a href="/" class="brand"><img class="brand-logo" src="/brand/logo.webp" alt="BenConnect" width="2000" height="667"></a><nav class="main-nav" aria-label="${en ? 'Main navigation' : 'Hauptnavigation'}">$nav$accountLink</nav><button type="button" class="button secondary" id="theme-toggle">${en ? 'Dark' : 'Dunkel'}</button><a class="button secondary" href="?lang=${en ? 'de' : 'en'}">$globe ${en ? 'DE' : 'EN'}</a></div></header><main class="wrap" id="main">$body</main><footer><nav class="wrap cluster" aria-label="${en ? 'More pages' : 'Weitere Seiten'}">$footer</nav></footer><script>(function(){var r=document.documentElement,b=document.getElementById("theme-toggle"),en=r.lang==="en";function dark(){return r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}function show(){b.textContent=dark()?(en?"Light":"Hell"):(en?"Dark":"Dunkel")}b.addEventListener("click",function(){var t=dark()?"light":"dark";r.dataset.theme=t;try{localStorage.setItem("bc-theme",t)}catch(e){}show()});show()})();</script></body></html>''';
+  final accountLink = signedIn ? '<a class="main-nav-link main-nav-account" href="/dashboard">$arrow Dashboard</a>' : '<a class="main-nav-link main-nav-account" href="/login">$arrow ${en ? 'Sign in' : 'Anmelden'}</a>';
+  final html = '''<!doctype html><html lang="${en ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · BenConnect</title><link rel="stylesheet" href="/style.css"></head><body><a class="skip" href="#main">${en ? 'Skip to content' : 'Zum Inhalt'}</a><header class="bar"><div class="wrap cluster"><a href="/" class="brand"><span class="mark">$book</span>BenConnect</a><nav class="main-nav" aria-label="${en ? 'Main navigation' : 'Hauptnavigation'}">$nav$accountLink</nav><a class="button secondary" href="?lang=${en ? 'de' : 'en'}">$globe ${en ? 'DE' : 'EN'}</a></div></header><main class="wrap" id="main">$body</main><footer><nav class="wrap cluster" aria-label="${en ? 'More pages' : 'Weitere Seiten'}">$footer</nav></footer></body></html>''';
   return (status: status, html: html);
 }

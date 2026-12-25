@@ -25,8 +25,6 @@ Alle folgenden Endpunkte verwenden den Bearer-Token. Die bestehenden Web-Clients
 | --- | --- | --- |
 | Konto | `/me`, `/me/sessions`, `/dashboard` | `/me/name` (`name`), `/me/password` (`current`, `next`), `/me/sessions/revoke` (`id`) |
 | Lerngruppen | `/groups?q=…` | `/groups` (Name, Beschreibung, Fach, Kapazität), `/groups/{id}/join`, `/groups/{id}/leave`, `/groups/edit`, `/groups/delete` |
-| Gruppenchat | `/groups/{id}/messages?before=…` | `/groups/{id}/messages` mit JSON `{"text":"Hallo!"}` |
-| Lerngruppen-Einladungen | `/group-invitations`, `/groups/{id}/invitations?q=…`, `/groups/{id}/invite-links` | `/group-invitations/{id}/accept`, `/group-invitations/{id}/decline`, `/groups/{id}/invitations` (`userId`), `/groups/{id}/invite-links`, `/group-invite-links/{id}/revoke`, `/group-invite-links/redeem` (`token`) |
 | Räume | `/rooms?q=…`, `/rooms/{id}`, `/rooms/{id}/options` | — |
 | Buchungen | `/bookings`, `/bookings/{id}`, `/calendar` | `/bookings`, `/bookings/{id}/cancel` |
 | Schulen | `/schools`, `/schools/application`, `/schools/{id}`, `/schools/{id}/groups`, `/schools/{id}/members`, `/schools/{id}/classes` | `/schools/apply`, `/schools/manage`, `/schools/membership`, `/schools/classes/manage` |
